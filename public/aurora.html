@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+    <title>My Page</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="http://code.jquery.com/mobile/1.2.0/jquery.mobile-1.2.0.min.css">
+    <link rel="stylesheet" type="text/css" href="http://dev.jtsage.com/cdn/simpledialog/latest/jquery.mobile.simpledialog.min.css" />
+      
+    <script src="http://code.jquery.com/jquery-1.8.2.min.js"></script>
+    <script src="http://code.jquery.com/mobile/1.2.0/jquery.mobile-1.2.0.min.js"></script>
+    <script type="text/javascript" src="http://dev.jtsage.com/cdn/simpledialog/latest/jquery.mobile.simpledialog2.min.js"></script>
+    
+    <script type="text/javascript" charset="utf-8" src="aurora.js"></script>
+</head>
+<body>
+    <div data-role="page">
+ 
+        <div data-role="header">
+            <h1>Aurora controller</h1>
+        </div><!-- /header -->
+ 
+        <div data-role="content" class="content">
+
+<form>
+<div data-role="collapsible" data-theme="b" data-content-theme="c" data-collapsed="false">
+  <h2>Program</h2>
+  <ul data-role="listview" data-inset="true">
+        <li class="ui-body ui-body-b">
+            <fieldset class="ui-grid-a">
+                    <div class="ui-block-a"><button id="bzr_btn" type="submit" data-theme="a">BZ Reaction</button></div>
+                    <div class="ui-block-b"><button id="alienblob_btn" type="submit" data-theme="a">Alien Blob</button></div>
+            </fieldset>
+        </li>
+      </ul>
+</div>
+
+<div data-role="collapsible" data-theme="b" data-content-theme="c" data-collapsed="false">
+  <h2>Settings</h2>
+  <ul data-role="listview" data-inset="true">
+    <li data-role="fieldcontain">
+      <button type="submit" data-theme="a">Pick for me!</button>
+    </li>
+
+    <li data-role="fieldcontain">
+      <label for="paletteslider">Palette #:</label>
+      <input type="range" name="paltteslider" id="paletteslider" value="0" min="0" max="100" data-highlight="true">
+    </li>
+
+    <li data-role="fieldcontain">
+      <label for="speedslider">Speed:</label>
+      <input type="range" name="speedslider" id="speedslider" value="0" min="0" max="100" data-highlight="true">
+    </li>
+
+    <li data-role="fieldcontain">
+      <label for="colorslider">Color:</label>
+      <input type="range" name="colorslider" id="colorslider" value="0" min="0" max="100" data-highlight="true">
+    </li>
+
+    <li data-role="fieldcontain">
+      <label for="zoomslider">Zoom:</label>
+      <input type="range" name="zoomslider" id="zoomslider" value="0" min="0" max="100" data-highlight="true">
+    </li>
+
+  </ul>
+</div>
+
+<div data-role="collapsible" data-theme="b" data-content-theme="c">
+  <h2>Text input</h2>
+  <ul data-role="listview" data-inset="true">
+      <li data-role="fieldcontain">
+        <label for="textinput">Text input:</label>
+        <textarea cols="40" rows="8" name="textinput" id="textinput"></textarea>
+      </li>
+  </ul>
+</div>
+
+<div data-role="collapsible" data-theme="b" data-content-theme="c">
+  <h2>Touch input</h2>
+  <ul data-role="listview" data-inset="true">
+    <li data-role="fieldcontain">
+      <button type="submit" data-theme="a">Enter touch input mode</button>
+    </li>
+  </ul>
+</div>
+
+</form>
+
+
+
+        </div><!-- /content -->
+ 
+        <div data-role="footer">
+        </div><!-- /footer -->
+ 
+    </div><!-- /page -->
+</body>
+</html>

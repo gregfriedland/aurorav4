@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IDESourceControlProjectFavoriteDictionaryKey</key>
+	<false/>
+	<key>IDESourceControlProjectIdentifier</key>
+	<string>905E7B7B-49EB-498E-83C6-FC5F1AD596D3</string>
+	<key>IDESourceControlProjectName</key>
+	<string>AuroraV4</string>
+	<key>IDESourceControlProjectOriginsDictionary</key>
+	<dict>
+		<key>07B011C5-1C1E-488E-B20A-48E627AD20F1</key>
+		<string>https://bitbucket.org/gregfriedland/aurorav4.git</string>
+	</dict>
+	<key>IDESourceControlProjectPath</key>
+	<string>AuroraV4/AuroraV4.xcodeproj/project.xcworkspace</string>
+	<key>IDESourceControlProjectRelativeInstallPathDictionary</key>
+	<dict>
+		<key>07B011C5-1C1E-488E-B20A-48E627AD20F1</key>
+		<string>../../..</string>
+	</dict>
+	<key>IDESourceControlProjectURL</key>
+	<string>https://bitbucket.org/gregfriedland/aurorav4.git</string>
+	<key>IDESourceControlProjectVersion</key>
+	<integer>110</integer>
+	<key>IDESourceControlProjectWCCIdentifier</key>
+	<string>07B011C5-1C1E-488E-B20A-48E627AD20F1</string>
+	<key>IDESourceControlProjectWCConfigurations</key>
+	<array>
+		<dict>
+			<key>IDESourceControlRepositoryExtensionIdentifierKey</key>
+			<string>public.vcs.git</string>
+			<key>IDESourceControlWCCIdentifierKey</key>
+			<string>07B011C5-1C1E-488E-B20A-48E627AD20F1</string>
+			<key>IDESourceControlWCCName</key>
+			<string>AuroraV4</string>
+		</dict>
+	</array>
+</dict>
+</plist>

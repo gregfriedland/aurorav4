@@ -1,0 +1,74 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXFileReference section */
+		0FE67A50180FA06700612A79 /* aurora.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = aurora.html; path = ../aurora.html; sourceTree = "<group>"; };
+		0FE67A51180FAC0500612A79 /* aurora.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = aurora.js; path = ../aurora.js; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.c; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0FE67A49180FA05800612A79 = {
+			isa = PBXGroup;
+			children = (
+				0FE67A50180FA06700612A79 /* aurora.html */,
+				0FE67A51180FAC0500612A79 /* aurora.js */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXProject section */
+		0FE67A4A180FA05800612A79 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 0500;
+			};
+			buildConfigurationList = 0FE67A4D180FA05800612A79 /* Build configuration list for PBXProject "AuroraV4" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = English;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+			);
+			mainGroup = 0FE67A49180FA05800612A79;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+			);
+		};
+/* End PBXProject section */
+
+/* Begin XCBuildConfiguration section */
+		0FE67A4E180FA05800612A79 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		0FE67A4F180FA05800612A79 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0FE67A4D180FA05800612A79 /* Build configuration list for PBXProject "AuroraV4" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0FE67A4E180FA05800612A79 /* Debug */,
+				0FE67A4F180FA05800612A79 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0FE67A4A180FA05800612A79 /* Project object */;
+}
