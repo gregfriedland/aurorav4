@@ -19,6 +19,9 @@ app.post('/set', function(req, res) {
   var request = req.body.request;
   console.log("Received request: " + request);
   // send the request to python
+  
+  res.contentType('application/json');
+  res.send({data: "Request received"});
 });
 
 app.listen(8080);
