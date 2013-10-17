@@ -28,6 +28,6 @@ $(document).ready(function() {// or $(function()
 
   $('#randomize_params_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/set", data: { request: "randomizeParams" } }) });
+    $.ajax({ type: "POST", url: "/set", data: { request: "randomizeParams" } });
   });
 });
