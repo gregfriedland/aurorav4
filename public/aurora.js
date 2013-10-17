@@ -17,6 +17,9 @@ $(document).ready(function() {// or $(function()
     
     // send request to server
     $.post("/setProgram", { program: "bzr" });
+  });
   
+  $('#alienblob_btn').click(function(event) {
+    $.post("/setProgram", { program: "alienblob" });
   });
 });
