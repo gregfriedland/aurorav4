@@ -16,10 +16,16 @@ $(document).ready(function() {// or $(function()
     });
     
     // send request to server
-    $.post("/setProgram", { program: "bzr" });
+    $.post("/set", { request: "program=bzr" });
   });
   
   $('#alienblob_btn').click(function(event) {
-    $.post("/setProgram", { program: "alienblob" });
+    event.preventDefault();
+    $.post("/set", { request: "program=alienblob" });
+  });
+
+  $('#randomize_params_btn').click(function(event) {
+    event.preventDefault();
+    $.post("/set", { request: "randomizeParams" });
   });
 });

@@ -15,12 +15,11 @@ app.get('/', function(req, res) {
   res.render('aurora.html', {title: 'test render title'})
 });
 
-app.post('/setProgram', function(req, res) {
-  var program = req.body.program;
-  console.log("Received request to set program to " + program);
-  // send the program setting to python
+app.post('/set', function(req, res) {
+  var request = req.body.request;
+  console.log("Received request: " + request);
+  // send the request to python
 });
-
 
 app.listen(8080);
 console.log('Express started on port 8080');
