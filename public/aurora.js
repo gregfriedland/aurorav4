@@ -21,7 +21,9 @@ $(document).ready(function() {// or $(function()
   
   $('#alienblob_btn').click(function(event) {
     event.preventDefault();
-    $.post("/set", { request: "program=alienblob" });
+    $.ajax({ type: "POST", url: "/set", data: { request: "program=alienblob" } })
+      .done(function( msg ) { alert( "Request received: " + msg );
+    });
   });
 
   $('#randomize_params_btn').click(function(event) {
