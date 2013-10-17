@@ -21,7 +21,7 @@ app.post('/set', function(req, res) {
   // send the request to python
   
   res.contentType('application/json');
-  res.send({data: "Request received"});
+  res.send({data: "Success"});
 });
 
 app.listen(8080);
