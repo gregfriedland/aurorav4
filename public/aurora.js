@@ -16,7 +16,7 @@ $(document).ready(function() {// or $(function()
 //    });
     
     // send request to server
-    $.ajax({ type: "POST", url: "/set", data: { request: "program=bzr" } }) });
+    $.ajax({ type: "POST", url: "/set", data: { request: "program=bzr" } });
   });
   
   $('#alienblob_btn').click(function(event) {
