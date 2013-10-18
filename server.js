@@ -15,6 +15,7 @@ var rpcServer = new zerorpc.Server({
   }
 });
 rpcServer.bind("tcp://0.0.0.0:4243");
+console.log('RPC server started on port 4243');
 
 
 var app = express();
