@@ -19,7 +19,7 @@ STATUS_OUTPUT_TIME = 5000000 # how often in micros to output the effective FPS
 NUM_PALETTES = 201  # how many palettes exist in the palette array
 PALETTE_SIZE = 1024 # the number of colors to put in each palette
 #MIN_SATURATION = 0 # min saturation to use for base colors
-PALETTE_DURATION = 120000UL # how often to change the palette
+PALETTE_DURATION = 120000 # how often to change the palette
 
 PHAGE_WALL = 0
 USE_AUDIO = 0

@@ -1,7 +1,6 @@
 # Define an abstract base class for Drawers and implement DrawerSettings
 
-from AuroraViz.Config import PALETTE_SIZE
-from AuroraViz.Matrix import set_pixel
+import AuroraViz.Config
 
 DRAWER_BZR = 0
 DRAWER_ALIENBLOB = 1
@@ -32,7 +31,7 @@ class Drawer(object):
     def reset(self): pass
     def getType(self): return "Unknown"
 
-    def getNumColors(self): return PALETTE_SIZE
+    def getNumColors(self): return Config.PALETTE_SIZE
     def getSettings(self): return settings
 
     def draw(self):
@@ -43,13 +42,14 @@ class Drawer(object):
         colorCyclingMultiplier = getNumColors()/40
         settings.colorIndex += colorCycling * colorCyclingMultiplier
 
-    def __init__(width, height, settings, globalSettings):
-      self.width = width
-      self.height = height
-      self.settings = settings
-      self.globalSettings = globalSettings
-      settings.pos = 0
-      settings.colorIndex = 0
+    def __init__(matrix, settings, globalSettings):
+        self.matrix = matrix
+        self.width = matrix.width
+        self.height = matrix.height
+        self.settings = settings
+        self.globalSettings = globalSettings
+        settings.pos = 0
+        settings.colorIndex = 0
     
     def setColor(x, y, index):
         if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT: return
@@ -61,14 +61,14 @@ class Drawer(object):
         g = palette.g[index]
         b = palette.b[index]
   
-        set_pixel(x, y, r, g, b)
+        self.matrix.set_pixel(x, y, r, g, b)
 
     def setColor(x, y, r, g, b):
         if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT: return
-            set_pixel(x,y,r,g,b)
+        self.matrix.set_pixel(x,y,r,g,b)
 
     def setAll(r, g, b):
         for x in range(width):
             for y in range(height):
-                set_pixel(x,y,r,g,b)
+                self.matrix.set_pixel(x,y,r,g,b)
 

@@ -1,11 +1,11 @@
 # contains the main entry point with python code for running and managing the visualizations
 # and sending them to the microcontroller
 
-import zerorpc
+import zerorpc, gevent
 import sys, time
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER
 from AuroraViz.Drawer import Drawer, GlobalSettings, DrawerSettings
-
+from AuroraViz.Matrix import Matrix
 
 class CommandRPC(object):
     def server_to_viz(self, cmd_str):
@@ -18,15 +18,15 @@ def changeDrawer(drawerType, settings, globalSettings, matrix):
     if drawerType == DRAWER_BZR:
         drawer = Bzr(WIDTH, HEIGHT, settings[DRAWER_BZR], globalSettings)
 #    elif drawerType == DRAWER_TEST:
-#        drawer = new TestDrawer(WIDTH, HEIGHT, settings[DRAWER_TEST], &globalSettings)
+#        drawer = TestDrawer(WIDTH, HEIGHT, settings[DRAWER_TEST], &globalSettings)
 #    elif drawerType == DRAWER_ALIENBLOB:
-#        drawer = new AlienBlob(WIDTH, HEIGHT, settings[DRAWER_ALIENBLOB], &globalSettings)
+#        drawer = AlienBlob(WIDTH, HEIGHT, settings[DRAWER_ALIENBLOB], &globalSettings)
 #    elif drawerType == DRAWER_PAINT:
-#        drawer = new PaintDrawer(WIDTH, HEIGHT, settings[DRAWER_PAINT], &globalSettings)
+#        drawer = PaintDrawer(WIDTH, HEIGHT, settings[DRAWER_PAINT], &globalSettings)
 #    elif drawerType == DRAWER_PHAGE:
-#        drawer = new PhageDrawer(WIDTH, HEIGHT, settings[DRAWER_PHAGE], &globalSettings)
+#        drawer = PhageDrawer(WIDTH, HEIGHT, settings[DRAWER_PHAGE], &globalSettings)
 #    elif drawerType == DRAWER_OFF:
-#        drawer = new OffDrawer(WIDTH, HEIGHT, settings[DRAWER_OFF], &globalSettings)
+#        drawer = OffDrawer(WIDTH, HEIGHT, settings[DRAWER_OFF], &globalSettings)
 
     drawer.setup()
     cmds_sendSettings()
@@ -42,31 +42,31 @@ def createDefaultDrawerSettings(palette):
     #globalSettings.text = startingText
 
     settings = {}
-    settings[DRAWER_BZR] = new DrawerSettings(0.8, 0.1, 0.63, 1, palette, BZR_SPEED_MULTIPLIER)
-#    settings[DRAWER_TEXT] = new DrawerSettings(1.0,0.05,1,1, palette, 1)
-#    settings[DRAWER_TEST] = new DrawerSettings(0.8, 0.1, 0.63, 1, palette, 1)
-#    settings[DRAWER_ALIENBLOB] = new DrawerSettings(0.6, 0.1, 0.1, 1, palette, ALIENBLOB_SPEED_MULTIPLIER)
-#    settings[DRAWER_PAINT] = new DrawerSettings(0,0,0,0, palette, PAINT_SPEED_MULTIPLIER)
-#    settings[DRAWER_PHAGE] = new DrawerSettings(0.5,0,0,0, palette, PHAGE_SPEED_MULTIPLIER)
-#    settings[DRAWER_OFF] = new DrawerSettings(0,0,0,0, palette, 1)
-#    settings[DRAWER_EQUALIZER] = new DrawerSettings(0,0,0,0, palette, 1)
-#    settings[DRAWER_BEATBALLS] = new DrawerSettings(0,0,0,0, palette, 1)
+    settings[DRAWER_BZR] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, BZR_SPEED_MULTIPLIER)
+#    settings[DRAWER_TEXT] = DrawerSettings(1.0,0.05,1,1, palette, 1)
+#    settings[DRAWER_TEST] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, 1)
+#    settings[DRAWER_ALIENBLOB] = DrawerSettings(0.6, 0.1, 0.1, 1, palette, ALIENBLOB_SPEED_MULTIPLIER)
+#    settings[DRAWER_PAINT] = DrawerSettings(0,0,0,0, palette, PAINT_SPEED_MULTIPLIER)
+#    settings[DRAWER_PHAGE] = DrawerSettings(0.5,0,0,0, palette, PHAGE_SPEED_MULTIPLIER)
+#    settings[DRAWER_OFF] = DrawerSettings(0,0,0,0, palette, 1)
+#    settings[DRAWER_EQUALIZER] = DrawerSettings(0,0,0,0, palette, 1)
+#    settings[DRAWER_BEATBALLS] = DrawerSettings(0,0,0,0, palette, 1)
     return settings
 
 
 if __name__ == "__main__":
     rpcServer = zerorpc.Server(CommandRPC())
     rpcServer.bind("tcp://0.0.0.0:4242")
-    rpcServer.run()
+    gevent.spawn(rpcServer.run)
     print "RPC server started on port 4242"
 
     rpcClient = zerorpc.Client()
     rpcClient.connect("tcp://127.0.0.1:4243")
 
     # wait on input to stdin in the form of lines and send to the web server
-    for line in sys.stdin:
-        output = rpcClient.viz_to_server(line)
-        print "Sending cmd from AuroraViz to AuroraServer: " + line + ": " + str(output)
+#    for line in sys.stdin:
+#        output = rpcClient.viz_to_server(line)
+#        print "Sending cmd from AuroraViz to AuroraServer: " + line + ": " + str(output)
 
     palette = Palette(paletteIndex)
 
@@ -93,7 +93,7 @@ if __name__ == "__main__":
             matrix.update()
 
             # output FPS every so often
-            iter++
+            iter += 1
             if newTime - lastPrintTime >= STATUS_OUTPUT_TIME:
                 diff = newTime - lastPrintTime
                 print "%.1f fps" % (iter / diff)

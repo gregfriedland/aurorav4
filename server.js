@@ -15,6 +15,9 @@ var rpcServer = new zerorpc.Server({
   }
 });
 rpcServer.bind("tcp://0.0.0.0:4243");
+rpcServer.on("error", function(error) {
+  console.error("RPC server error:", error);
+});
 console.log('RPC server started on port 4243');
 
 
