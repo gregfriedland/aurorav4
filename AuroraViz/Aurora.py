@@ -3,18 +3,19 @@
 
 import sys, time, random
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
-from AuroraViz.Config import PALETTE_DURATION
-from AuroraViz.Drawer import Drawer, GlobalSettings, DrawerSettings
+from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL
+from AuroraViz.Drawer import Drawer, GlobalSettings, DrawerSettings, DRAWER_BZR
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Commands import Commands
+from AuroraViz.Bzr import Bzr
 
 # change the drawer
 def changeDrawer(drawerType, cmds, settings, globalSettings, matrix):
 #    if drawerType == DRAWER_TEXT:
 #        drawer = TextDrawer(WIDTH, HEIGHT, settings[DRAWER_TEXT], globalSettings)
     if drawerType == DRAWER_BZR:
-        drawer = Bzr(WIDTH, HEIGHT, settings[DRAWER_BZR], globalSettings)
+        drawer = Bzr(matrix, settings[DRAWER_BZR], globalSettings)
 #    elif drawerType == DRAWER_TEST:
 #        drawer = TestDrawer(WIDTH, HEIGHT, settings[DRAWER_TEST], &globalSettings)
 #    elif drawerType == DRAWER_ALIENBLOB:
@@ -40,7 +41,7 @@ def createDefaultDrawerSettings(palette):
     # globalSettings.text = startingText
 
     settings = {}
-    settings[DRAWER_BZR] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, BZR_SPEED_MULTIPLIER)
+    settings[DRAWER_BZR] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, Bzr.SPEED_MULTIPLIER)
 #    settings[DRAWER_TEXT] = DrawerSettings(1.0,0.05,1,1, palette, 1)
 #    settings[DRAWER_TEST] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, 1)
 #    settings[DRAWER_ALIENBLOB] = DrawerSettings(0.6, 0.1, 0.1, 1, palette, ALIENBLOB_SPEED_MULTIPLIER)
@@ -66,7 +67,7 @@ if __name__ == "__main__":
     
     settings = createDefaultDrawerSettings(palette)
     globalSettings = GlobalSettings()
-    drawer = changeDrawer(START_DRAWER, settings, globalSettings, matrix) # pointer to the current drawer
+    drawer = changeDrawer(START_DRAWER, cmds, settings, globalSettings, matrix) # pointer to the current drawer
     
     if DEBUG_LEVEL >= 1: print "Setup done"
 

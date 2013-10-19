@@ -3,23 +3,15 @@ var http = require('http');
 var fs = require('fs');
 var express = require('express');
 var md5 = require('MD5');
-var zerorpc = require("zerorpc");
+var zmq = require('zmq');
 
-var rpcClient = new zerorpc.Client();
-rpcClient.connect("tcp://127.0.0.1:4242");
 
-var rpcServer = new zerorpc.Server({
-  viz_to_server: function(cmd) {
-    console.log("AuroraServer received cmd from AuroraViz: " + cmd);
-    //reply(cmd);
-  }
+var socket = zmq.socket('pair')
+socket.on('message', function(msg) {
+  console.log("From Task Ventilator:", msg.toString());
 });
-rpcServer.bind("tcp://0.0.0.0:4243");
-rpcServer.on("error", function(error) {
-  console.error("RPC server error:", error);
-});
-console.log('RPC server started on port 4243');
-
+socket.connect('tcp://localhost:4242');
+console.log('ZMQ server started on port 4242');
 
 var app = express();
 //app.use(express.logger());

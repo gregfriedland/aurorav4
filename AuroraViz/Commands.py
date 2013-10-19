@@ -1,6 +1,6 @@
 import time
 import zmq
-from AuroraViz.Config import SERVER_PORT
+from AuroraViz.Config import SERVER_PORT, DEBUG_LEVEL
 
 # Define the command types; the structure is 1-byte command, multi-byte payload, end with 255
 CMD_NONE = 0x00, # noop
@@ -29,15 +29,15 @@ cmdNumArgs = {
     "set_palette": 1,
     "set_position": 1,
     "set_colorindex": 1,
-    "set_touch": 3
-    "set_text": 3
+    "set_touch": 3,
+    "set_text": 3,
 }
 
 class Commands(object):
     def __init__(self):
         self.context = zmq.Context()
         self.socket = self.context.socket(zmq.PAIR)
-        self.socket.connect("tcp://localhost:" + SERVER_PORT) # try IPC
+        self.socket.connect("tcp://localhost:" + str(SERVER_PORT)) # try IPC
 
         self.poller = zmq.Poller()
         self.poller.register(self.socket, zmq.POLLIN)
@@ -67,7 +67,7 @@ class Commands(object):
             
             elif cmd == "reset":
                 if DEBUG_LEVEL >= 2: print "Reset"
-                    drawer->reset()
+                drawer.reset()
             
             elif cmd == "set_speed":
                 print "Set speed: %s" % args[1]
@@ -116,18 +116,22 @@ class Commands(object):
         self.socket.send("set_colorcycling %.2f" % drawer.getSettings().speed)
         self.socket.send("set_zoom %.2f" % drawer.getSettings().zoom)
         self.socket.send("set_program %d" % drawer.getType())
-        self.socket.send("set_palette %d" % drawer.getSettings().palette.paletteIndex)
+        self.socket.send("set_palette %d" % drawer.getSettings().palette.getIndex())
         if DEBUG_LEVEL >= 1:  print "Done sending settings"
+
+    def sendPalette(self, drawer):
+        self.socket.send("set_palette %d" % drawer.getSettings().palette.getIndex())
+        if DEBUG_LEVEL >= 1:  print "Done sending palette"
 
     # listen for new incoming commands
     def listen(self, drawer):
         socks = dict(self.poller.poll())
     
         if self.socket in socks and socks[self.socket] == zmq.POLLIN:
-        message = self.socket.recv()
-        if DEBUG_LEVEL >= 2:
-            print "AuroraViz received msg from AuroraServer: " + message
-        self._process(message, drawer)
+            message = self.socket.recv()
+            if DEBUG_LEVEL >= 2:
+                print "AuroraViz received msg from AuroraServer: " + message
+            self._process(message, drawer)
 
 
 

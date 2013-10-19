@@ -29,10 +29,10 @@ class DrawerSettings(object):
 class Drawer(object):
     def setup(self): pass
     def reset(self): pass
-    def getType(self): return "Unknown"
+    def getType(self): return None
 
     def getNumColors(self): return Config.PALETTE_SIZE
-    def getSettings(self): return settings
+    def getSettings(self): return self.settings
 
     def draw(self):
         speed = settings.speed
@@ -42,17 +42,17 @@ class Drawer(object):
         colorCyclingMultiplier = getNumColors()/40
         settings.colorIndex += colorCycling * colorCyclingMultiplier
 
-    def __init__(matrix, settings, globalSettings):
+    def __init__(self, matrix, settings, globalSettings):
         self.matrix = matrix
         self.width = matrix.width
         self.height = matrix.height
         self.settings = settings
         self.globalSettings = globalSettings
-        settings.pos = 0
-        settings.colorIndex = 0
+        self.settings.pos = 0
+        self.settings.colorIndex = 0
     
-    def setColor(x, y, index):
-        if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT: return
+    def setColor(self, x, y, index):
+        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
       
         index = (index + settings.colorIndex + 2*self.getNumColors()) % self.getNumColors();
   
@@ -63,12 +63,12 @@ class Drawer(object):
   
         self.matrix.set_pixel(x, y, r, g, b)
 
-    def setColor(x, y, r, g, b):
-        if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT: return
+    def setColor(self, x, y, r, g, b):
+        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
         self.matrix.set_pixel(x,y,r,g,b)
 
-    def setAll(r, g, b):
-        for x in range(width):
-            for y in range(height):
+    def setAll(self, r, g, b):
+        for x in range(self.width):
+            for y in range(self.height):
                 self.matrix.set_pixel(x,y,r,g,b)
 

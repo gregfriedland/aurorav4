@@ -1,7 +1,7 @@
 import Drawer
 
 START_DRAWER = Drawer.DRAWER_BZR # the drawer to start with on boot
-DEBUG_LEVEL = 1
+DEBUG_LEVEL = 4
 
 FPS = 40    # the desired frames per second
 WIDTH = 32  # width of the display
