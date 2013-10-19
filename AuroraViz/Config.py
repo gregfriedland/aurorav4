@@ -1,6 +1,5 @@
-import Drawer
 
-START_DRAWER = Drawer.DRAWER_BZR # the drawer to start with on boot
+START_DRAWER = "bzr" # the drawer to start with on boot
 DEBUG_LEVEL = 4
 
 FPS = 40    # the desired frames per second
@@ -19,7 +18,7 @@ STATUS_OUTPUT_TIME = 5000000 # how often in micros to output the effective FPS
 NUM_PALETTES = 201  # how many palettes exist in the palette array
 PALETTE_SIZE = 1024 # the number of colors to put in each palette
 #MIN_SATURATION = 0 # min saturation to use for base colors
-PALETTE_DURATION = 2.0 # how often to change the palette
+PALETTE_DURATION = 120.0 # how often to change the palette
 
 PHAGE_WALL = 0
 USE_AUDIO = 0

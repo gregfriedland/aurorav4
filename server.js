@@ -8,7 +8,7 @@ var zmq = require('zmq');
 
 var socket = zmq.socket('pair')
 socket.on('message', function(msg) {
-  console.log("From Task Ventilator:", msg.toString());
+  console.log("AuroraServer received msg from AuroraViz:", msg.toString());
 });
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
@@ -25,15 +25,12 @@ app.get('/', function(req, res) {
   res.render('aurora.html', {title: 'test render title'})
 });
 
-app.post('/set', function(req, res) {
-  var request = req.body.request;
-  console.log("AuroraServer received request from AuroraClient: " + request);
+app.post('/cmd', function(req, res) {
+  var cmd_str = req.body.request;
+  console.log("AuroraServer received msg from AuroraClient: " + cmd_str);
+  console.log("Sending msg from AuroraServer to AuroraViz: " + cmd_str + "; result: " + res);
+  socket.send(cmd_str);
 
-  // send the request to python
-  rpcClient.invoke("server_to_viz", request, function(error, res, more) {
-    console.log("Sending cmd from AuroraServer to AuroraViz: " + request + "; result: " + res);
-  });
-  
   res.contentType('application/json');
   res.send({data: "Success"});
 });

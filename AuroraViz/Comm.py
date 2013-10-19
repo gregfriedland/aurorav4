@@ -1,0 +1,28 @@
+import time
+import zmq
+from AuroraViz.Config import SERVER_PORT, DEBUG_LEVEL
+
+class Comm(object):
+    def __init__(self):
+        self.context = zmq.Context()
+        self.socket = self.context.socket(zmq.PAIR)
+        self.socket.bind("tcp://*:" + str(SERVER_PORT)) # try IPC
+
+        self.poller = zmq.Poller()
+        self.poller.register(self.socket, zmq.POLLIN)
+
+    def send(self, msg):
+        self.socket.send(msg)
+
+    # listen for new incoming commands
+    def listen(self, processMsg):
+        socks = dict(self.poller.poll(100))
+    
+        if self.socket in socks and socks[self.socket] == zmq.POLLIN:
+            message = self.socket.recv()
+            if DEBUG_LEVEL >= 2:
+                print "AuroraViz received msg from AuroraServer: " + message
+            processMsg(message)
+
+
+

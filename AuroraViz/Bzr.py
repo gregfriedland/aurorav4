@@ -1,7 +1,8 @@
-from AuroraViz.Drawer import Drawer, DRAWER_BZR
+from AuroraViz.Drawer import Drawer
 
 class Bzr(Drawer):
     SPEED_MULTIPLIER = 1
+    NAME = "bzr"
     
     def __init__(self, matrix, settings, globalSettings):
         super(Bzr, self).__init__(matrix, settings, globalSettings)
@@ -16,6 +17,6 @@ class Bzr(Drawer):
     def reset(self):
         pass
 
-    def getType(self):
-        return DRAWER_BZR
+    def getName(self):
+        return Bzr.NAME
 

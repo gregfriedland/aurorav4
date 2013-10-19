@@ -1,17 +1,7 @@
 # Define an abstract base class for Drawers and implement DrawerSettings
 
-import AuroraViz.Config
+from AuroraViz.Config import PALETTE_SIZE
 
-DRAWER_BZR = 0
-DRAWER_ALIENBLOB = 1
-DRAWER_TEXT = 2
-DRAWER_PAINT = 3
-DRAWER_TEST = 4
-DRAWER_PHAGE = 5
-DRAWER_OFF = 6
-DRAWER_EQUALIZER = 7
-DRAWER_BEATBALLS = 8
-MAX_USED_DRAWER = 9
 
 class GlobalSettings(object):
     text = ""
@@ -27,20 +17,22 @@ class DrawerSettings(object):
         self.speedMultiplier = speedMultiplier
 
 class Drawer(object):
+    NAME = "Unknown"
+    
     def setup(self): pass
     def reset(self): pass
-    def getType(self): return None
+    def getName(self): return Drawer.NAME
 
-    def getNumColors(self): return Config.PALETTE_SIZE
+    def getNumColors(self): return PALETTE_SIZE
     def getSettings(self): return self.settings
 
     def draw(self):
-        speed = settings.speed
-        colorCycling = settings.colorCycling
+        speed = self.settings.speed
+        colorCycling = self.settings.colorCycling
       
-        settings.pos += speed * settings.speedMultiplier
-        colorCyclingMultiplier = getNumColors()/40
-        settings.colorIndex += colorCycling * colorCyclingMultiplier
+        self.settings.pos += speed * self.settings.speedMultiplier
+        colorCyclingMultiplier = self.getNumColors()/40
+        self.settings.colorIndex += colorCycling * colorCyclingMultiplier
 
     def __init__(self, matrix, settings, globalSettings):
         self.matrix = matrix
