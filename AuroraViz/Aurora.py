@@ -1,18 +1,16 @@
 # contains the main entry point with python code for running and managing the visualizations
 # and sending them to the microcontroller
 
-import zerorpc, gevent
-import sys, time
-from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER
+import sys, time, random
+from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
+from AuroraViz.Config import PALETTE_DURATION
 from AuroraViz.Drawer import Drawer, GlobalSettings, DrawerSettings
 from AuroraViz.Matrix import Matrix
-
-class CommandRPC(object):
-    def server_to_viz(self, cmd_str):
-        return "AuroraViz received cmd from AuroraServer: %s" % (cmd_str)
+from AuroraViz.Palette import Palette
+from AuroraViz.Commands import Commands
 
 # change the drawer
-def changeDrawer(drawerType, settings, globalSettings, matrix):
+def changeDrawer(drawerType, cmds, settings, globalSettings, matrix):
 #    if drawerType == DRAWER_TEXT:
 #        drawer = TextDrawer(WIDTH, HEIGHT, settings[DRAWER_TEXT], globalSettings)
     if drawerType == DRAWER_BZR:
@@ -29,7 +27,7 @@ def changeDrawer(drawerType, settings, globalSettings, matrix):
 #        drawer = OffDrawer(WIDTH, HEIGHT, settings[DRAWER_OFF], &globalSettings)
 
     drawer.setup()
-    cmds_sendSettings()
+    cmds.sendSettings(drawer)
     
     drawer.setAll(0,0,0)
     matrix.update()
@@ -39,7 +37,7 @@ def changeDrawer(drawerType, settings, globalSettings, matrix):
 
 # Initialize drawer settings that look good from the start
 def createDefaultDrawerSettings(palette):
-    #globalSettings.text = startingText
+    # globalSettings.text = startingText
 
     settings = {}
     settings[DRAWER_BZR] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, BZR_SPEED_MULTIPLIER)
@@ -55,28 +53,16 @@ def createDefaultDrawerSettings(palette):
 
 
 if __name__ == "__main__":
-    rpcServer = zerorpc.Server(CommandRPC())
-    rpcServer.bind("tcp://0.0.0.0:4242")
-    gevent.spawn(rpcServer.run)
-    print "RPC server started on port 4242"
+    palette = Palette(random.randint(0, NUM_PALETTES-1))
 
-    rpcClient = zerorpc.Client()
-    rpcClient.connect("tcp://127.0.0.1:4243")
-
-    # wait on input to stdin in the form of lines and send to the web server
-#    for line in sys.stdin:
-#        output = rpcClient.viz_to_server(line)
-#        print "Sending cmd from AuroraViz to AuroraServer: " + line + ": " + str(output)
-
-    palette = Palette(paletteIndex)
-
+    lastPaletteChgTime = time.time()
     lastPrintTime = time.time()
     lastUpdateTime = time.time()
     interval = 1.0 / FPS
     iter = 0
-    matrix = Matrix()
+    matrix = Matrix(WIDTH, HEIGHT)
 
-    cmds_setup()
+    cmds = Commands()
     
     settings = createDefaultDrawerSettings(palette)
     globalSettings = GlobalSettings()
@@ -100,7 +86,11 @@ if __name__ == "__main__":
                 lastPrintTime = newTime
                 iter = 0
   
-            cmds_updatePalette()
-            cmds_loop()
-
+        # change the palette every so often
+        if newTime - lastPaletteChgTime > PALETTE_DURATION:
+            drawer.palette.load(random.randint(0,NUM_PALETTES-1))
+            cmds.sendSettings(drawer)
+            lastPaletteChgTime = newTime
+    
+        cmds.listen(drawer)
 

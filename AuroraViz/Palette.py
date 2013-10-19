@@ -2,6 +2,7 @@ import math
 from AuroraViz.Config import PALETTE_SIZE, DEBUG_LEVEL
 
 GRADIENTS_PER_PALETTE = 5
+paletteBaseColors = [] # redefined at the end
 
 def splitRGB8(col):
     r = (col >> 16) & 0xFF
@@ -20,36 +21,39 @@ class Palette(object):
         self.g = range(PALETTE_SIZE)
         self.b = range(PALETTE_SIZE)
         self.load(paletteIndex)
-        self.paletteIndex = paletteIndex
+        self._paletteIndex = paletteIndex
 
-    # create a palette by interpolating between a number of starting colors
-    def load(paletteIndex):
-        self.paletteIndex = paletteIndex
-
-        colorsPerGradient = math.ceil(float(PALETTE_SIZE) / GRADIENTS_PER_PALETTE)
+    def getIndex(self):
+        return self._paletteIndex
     
-    j = 0
-    for h in range(GRADIENTS_PER_PALETTE+1):
-        baseColor = paletteBaseColors[self.paletteIndex*(GRADIENTS_PER_PALETTE+1) + h]
-        if DEBUG_LEVEL >= 3:
-            print "Palette %d base color: %X" % (paletteIndex, baseColor)
-        r2,g2,b2 = splitRGB8(baseColor)
+    # create a palette by interpolating between a number of starting colors
+    def load(self, paletteIndex):
+        self._paletteIndex = paletteIndex
 
-        if h != 0:
-            colorsThisHex = min(colorsPerGradient, PALETTE_SIZE - (h-1)*colorsPerGradient)
-            
-            for i in range(colorsThisHex):
-                self.r[j] = interp(r1, r2, i, colorsThisHex)
-                self.g[j] = interp(g1, g2, i, colorsThisHex)
-                self.b[j] = interp(b1, b2, i, colorsThisHex)
-                if DEBUG_LEVEL>=3 and j%10 == 0:
-                    print "  Color %d: %d %d %d" % (j, self.r[j], self.g[j], self.b[j])
-                j += 1
-        r1 = r2
-        g1 = g2
-        b1 = b2
+        colorsPerGradient = int(math.ceil(float(PALETTE_SIZE) / GRADIENTS_PER_PALETTE))
+    
+        j = 0
+        for h in range(GRADIENTS_PER_PALETTE+1):
+            baseColor = paletteBaseColors[paletteIndex*(GRADIENTS_PER_PALETTE+1) + h]
+            if DEBUG_LEVEL >= 3:
+                print "Palette %d base color: %X" % (paletteIndex, baseColor)
+            r2,g2,b2 = splitRGB8(baseColor)
 
-paletteBaseColors[] = [
+            if h != 0:
+                colorsThisHex = min(colorsPerGradient, PALETTE_SIZE - (h-1)*colorsPerGradient)
+                
+                for i in range(colorsThisHex):
+                    self.r[j] = interp(r1, r2, i, colorsThisHex)
+                    self.g[j] = interp(g1, g2, i, colorsThisHex)
+                    self.b[j] = interp(b1, b2, i, colorsThisHex)
+                    if DEBUG_LEVEL>=3 and j%10 == 0:
+                        print "  Color %d: %d %d %d" % (j, self.r[j], self.g[j], self.b[j])
+                    j += 1
+            r1 = r2
+            g1 = g2
+            b1 = b2
+
+paletteBaseColors = [
     0xFF0000,0xFF0000,0xFFFFFF,0xFF0000,0xFF0000,0xFF0000, #1
     0x690011, 0xBF0426, 0xCC2738, 0xF2D99C, 0xE5B96F, 0x690011,
     0x63A69F, 0xF2E1AC, 0xF2836B, 0xF2594B, 0xCD2C24, 0x63A69F,
