@@ -1,6 +1,6 @@
 import math
 from AuroraViz.Config import PALETTE_SIZE, DEBUG_LEVEL
-
+import numpy as np
 GRADIENTS_PER_PALETTE = 5
 paletteBaseColors = [] # redefined at the end
 
@@ -17,9 +17,9 @@ def interp(start, end, index, length):
 
 class Palette(object):
     def __init__(self, paletteIndex):
-        self.r = range(PALETTE_SIZE)
-        self.g = range(PALETTE_SIZE)
-        self.b = range(PALETTE_SIZE)
+        self.r = np.zeros(PALETTE_SIZE, dtype=int)
+        self.g = np.zeros(PALETTE_SIZE, dtype=int)
+        self.b = np.zeros(PALETTE_SIZE, dtype=int)
         self.load(paletteIndex)
         self._paletteIndex = paletteIndex
 

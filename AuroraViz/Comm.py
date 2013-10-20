@@ -1,6 +1,6 @@
 import time
 import zmq
-from AuroraViz.Config import SERVER_PORT, DEBUG_LEVEL
+from AuroraViz.Config import SERVER_PORT, DEBUG_LEVEL, COMM_LISTEN_TIMEOUT_MS
 
 class Comm(object):
     def __init__(self):
@@ -16,7 +16,7 @@ class Comm(object):
 
     # listen for new incoming commands
     def listen(self, processMsg):
-        socks = dict(self.poller.poll(100))
+        socks = dict(self.poller.poll(COMM_LISTEN_TIMEOUT_MS))
     
         if self.socket in socks and socks[self.socket] == zmq.POLLIN:
             message = self.socket.recv()

@@ -100,11 +100,6 @@ class Bzr(Drawer):
             b_p[1:self.width2+1, 1:self.height2+1] = b[:,:,p]
             c_p[1:self.width2+1, 1:self.height2+1] = c[:,:,p]
 
-            z = cython.inline("""
-            int x = 3;
-            return x;
-            """)
-
             for x in range(width2):
                 for y in range(height2):
                     #c_a = c_b = c_c = 0.0

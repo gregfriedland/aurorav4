@@ -90,10 +90,10 @@ class AuroraViz(object):
     def loop(self):
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
-            self.lastUpdateTime = newTime
-            
             self.drawer.draw()
             self.matrix.update()
+        
+            #auroraViz.comm.listen(self._processCmd)
             
             # output FPS every so often
             self.iter += 1
@@ -103,13 +103,13 @@ class AuroraViz(object):
                 self.lastPrintTime = newTime
                 self.iter = 0
         
-        # change the palette every so often
-        if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
-            auroraViz.drawer.getSettings().palette.load(random.randint(0,NUM_PALETTES-1))
-            auroraViz.sendPalette(auroraViz.drawer)
-            self.lastPaletteChgTime = newTime
-        
-        auroraViz.comm.listen(self._processCmd)
+            # change the palette every so often
+            if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
+                auroraViz.drawer.getSettings().palette.load(random.randint(0,NUM_PALETTES-1))
+                auroraViz.sendPalette()
+                self.lastPaletteChgTime = newTime
+
+            self.lastUpdateTime = time.time()
 
     def _processCmd(self, cmd_str):
         args = cmd_str.split(" ")
@@ -198,4 +198,5 @@ if __name__ == "__main__":
 
     while True:
         auroraViz.loop()
+        time.sleep(0.0025)
 

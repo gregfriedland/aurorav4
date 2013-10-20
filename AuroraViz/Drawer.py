@@ -1,7 +1,7 @@
 # Define an abstract base class for Drawers and implement DrawerSettings
 
 from AuroraViz.Config import PALETTE_SIZE
-
+import numpy as np
 
 class GlobalSettings(object):
     text = ""
@@ -43,19 +43,33 @@ class Drawer(object):
         self.settings.pos = 0
         self.settings.colorIndex = 0
     
-    def setColor(self, x, y, index):
+    def setColorByIndex(self, x, y, index):
         if x < 0 or x >= self.width or y < 0 or y >= self.height: return
       
-        index = (index + settings.colorIndex + 2*self.getNumColors()) % self.getNumColors();
+        index = (index + self.settings.colorIndex + 2*self.getNumColors()) % self.getNumColors();
   
-        palette = settings.palette
+        palette = self.settings.palette
         r = palette.r[index]
         g = palette.g[index]
         b = palette.b[index]
   
         self.matrix.set_pixel(x, y, r, g, b)
 
-    def setColor(self, x, y, r, g, b):
+    # does not do bounds checking or overlap checking (FIX)
+    def setColorsByIndex(self, xs, ys, indices):
+        #print xs.shape, ys.shape, indices.shape
+        assert(xs.shape == ys.shape == indices.shape)
+
+        indices = np.mod(indices + self.settings.colorIndex + 2*self.getNumColors(), self.getNumColors())
+
+        palette = self.settings.palette
+        rs = palette.b[indices]
+        gs = palette.g[indices]
+        bs = palette.b[indices]
+
+        self.matrix.set_pixels(xs, ys, rs, gs, bs)
+
+    def setColorByRGB(self, x, y, r, g, b):
         if x < 0 or x >= self.width or y < 0 or y >= self.height: return
         self.matrix.set_pixel(x,y,r,g,b)
 

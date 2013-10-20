@@ -7,7 +7,7 @@ WIDTH = 32  # width of the display
 HEIGHT = 18 # height of the display
 
 GAMMA = 25 # 10x the gamma value used; this cant be changed willynilly; the table must be generated for the given value
-STATUS_OUTPUT_TIME = 5000000 # how often in micros to output the effective FPS
+STATUS_OUTPUT_TIME = 5.0 # how often in micros to output the effective FPS
 
 #MAX_TEXT_LENGTH = 25000 // the longest text allowed
 #MAX_TEXT_LINES = 256
@@ -20,7 +20,8 @@ PALETTE_SIZE = 1024 # the number of colors to put in each palette
 #MIN_SATURATION = 0 # min saturation to use for base colors
 PALETTE_DURATION = 120.0 # how often to change the palette
 
-PHAGE_WALL = 0
-USE_AUDIO = 0
+#PHAGE_WALL = 0
+#USE_AUDIO = 0
 
 SERVER_PORT = 4242
+COMM_LISTEN_TIMEOUT_MS = 10
