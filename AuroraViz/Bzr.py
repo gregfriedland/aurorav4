@@ -93,28 +93,21 @@ class Bzr(Drawer):
         prevY, nextY = self.prevY, self.nextY
         
         if self.state == 0:
-            a_p = np.zeros((self.width2+2, self.height2+2))
-            b_p = a_p.copy()
-            c_p = a_p.copy()
-            a_p[1:self.width2+1, 1:self.height2+1] = a[:,:,p]
-            b_p[1:self.width2+1, 1:self.height2+1] = b[:,:,p]
-            c_p[1:self.width2+1, 1:self.height2+1] = c[:,:,p]
-
             for x in range(width2):
                 for y in range(height2):
-                    #c_a = c_b = c_c = 0.0
+                    c_a = c_b = c_c = 0.0
 
-                    c_a = a_p[x:x+3, y:y+3].sum()
-                    c_b = b_p[x:x+3, y:y+3].sum()
-                    c_c = c_p[x:x+3, y:y+3].sum()
+#                    c_a = a_p[x:x+3, y:y+3].sum()
+#                    c_b = b_p[x:x+3, y:y+3].sum()
+#                    c_c = c_p[x:x+3, y:y+3].sum()
 
-#                    for i in range(x-1, x+2):
-#                        ii = (i + width2) % width2
-#                        for j in range(y-1, y+2):
-#                            jj = (j + height2) % height2
-#                            c_a += a[ii,jj,p]
-#                            c_b += b[ii,jj,p]
-#                            c_c += c[ii,jj,p]
+                    for i in range(x-1, x+2):
+                        ii = (i + width2) % width2
+                        for j in range(y-1, y+2):
+                            jj = (j + height2) % height2
+                            c_a += a[ii,jj,p]
+                            c_b += b[ii,jj,p]
+                            c_c += c[ii,jj,p]
 
 #
 #                    c_a = a[prevX[x], prevY[y], p] + \
@@ -166,22 +159,24 @@ class Bzr(Drawer):
         # the zoom should range from (0.1 to 1) * factor
         # to use no zoom, set settings.zoom = (32 / 48 - 0.1) / 0.9 ~= 0.63
         zoom = (self.settings.zoom * 0.9 + 0.1) * self.width2 / self.width
-        a2s = interp(a[:self.width,:self.height,self.q], a[:self.width,:self.height,self.p], self.state, numStates)
-        indices = (a2s * (self.getNumColors()-1)).astype(int)
+
+#        a2s = interp(a[:self.width,:self.height,self.q], a[:self.width,:self.height,self.p], self.state, numStates)
+#        indices = (a2s * (self.getNumColors()-1)).astype(int)
+#        xs, ys = np.meshgrid(np.arange(self.width), np.arange(self.height), indexing='ij')
+#        self.setColorsByIndex(xs, ys, indices)
+
 #        for x in range(self.width):
 #            for y in range(self.height):
 #                self.setColorByIndex(x, y, indices[x,y])
-        xs, ys = np.meshgrid(np.arange(self.width), np.arange(self.height), indexing='ij')
-        #print xs
-        self.setColorsByIndex(xs, ys, indices)
-#        for x in range(self.width):
-#            for y in range(self.height):
-#                x2 = int(x * zoom)
-#                y2 = int(y * zoom)
-#
-#                a2 = interp(a[x2,y2,self.q], a[x2,y2,self.p], self.state, numStates)
-#                index = int(a2 * (self.getNumColors()-1))
-#                self.setColorByIndex(x, y, index)
+
+        for x in range(self.width):
+            for y in range(self.height):
+                x2 = int(x * zoom)
+                y2 = int(y * zoom)
+
+                a2 = interp(a[x2,y2,self.q], a[x2,y2,self.p], self.state, numStates)
+                index = int(a2 * (self.getNumColors()-1))
+                self.setColorByIndex(x, y, index)
 
 
 
