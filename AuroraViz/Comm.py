@@ -12,7 +12,7 @@ class Comm(object):
         self.poller.register(self.socket, zmq.POLLIN)
 
     def send(self, msg):
-        self.socket.send(msg)
+        self.socket.send(msg, zmq.NOBLOCK)
 
     # listen for new incoming commands
     def listen(self, processMsg):
