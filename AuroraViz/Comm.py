@@ -14,7 +14,7 @@ class Comm(object):
     def send(self, msg):
         try:
             self.socket.send(msg, zmq.NOBLOCK)
-        except ZMQError, e:
+        except zmq.ZMQError, e:
             print "Unable to send msg '%s' due to error: %s" % (msg, e)
             
 
