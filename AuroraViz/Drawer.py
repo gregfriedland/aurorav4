@@ -55,10 +55,8 @@ class Drawer(object):
   
         self.matrix.set_pixel(x, y, r, g, b)
 
-    # does not do bounds checking or overlap checking (FIX)
-    def setColorsByIndex(self, xs, ys, indices):
-        #print xs.shape, ys.shape, indices.shape
-        assert(xs.shape == ys.shape == indices.shape)
+    def setColorsByIndex(self, indices):
+        assert(indices.shape == (self.width, self.height))
 
         indices = np.mod(indices + self.settings.colorIndex + 2*self.getNumColors(), self.getNumColors())
 
@@ -67,7 +65,7 @@ class Drawer(object):
         gs = palette.g[indices]
         bs = palette.b[indices]
 
-        self.matrix.set_pixels(xs, ys, rs, gs, bs)
+        self.matrix.set_pixels(rs, gs, bs)
 
     def setColorByRGB(self, x, y, r, g, b):
         if x < 0 or x >= self.width or y < 0 or y >= self.height: return

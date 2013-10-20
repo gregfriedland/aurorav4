@@ -11,6 +11,6 @@ class Matrix(object):
         # store pixel color
         pass
 
-    def set_pixels(self, xs, ys, rs, gs, bs):
+    def set_pixels(self, rs, gs, bs):
         # store pixel color
         pass

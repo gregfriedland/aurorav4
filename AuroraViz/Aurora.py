@@ -1,13 +1,16 @@
 # contains the main entry point with python code for running and managing the visualizations
 # and sending them to the microcontroller
 
-import sys, time, random
+import sys, time, random, numpy
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
 from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL
 from AuroraViz.Drawer import Drawer, GlobalSettings, DrawerSettings
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Comm import Comm
+
+import pyximport; pyximport.install(setup_args={"include_dirs":numpy.get_include()},
+                                    reload_support=True)
 from AuroraViz.Bzr import Bzr
 
 
