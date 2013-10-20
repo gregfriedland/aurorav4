@@ -12,6 +12,7 @@ socket.on('message', function(msg) {
 });
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
+socket.send('AuroraServer started');
 
 var app = express();
 //app.use(express.logger());

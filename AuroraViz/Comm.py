@@ -10,6 +10,11 @@ class Comm(object):
 
         self.poller = zmq.Poller()
         self.poller.register(self.socket, zmq.POLLIN)
+    
+        print "Waiting for AuroraServer to start..."
+        msg = self.socket.recv()
+        print "AuroraViz received msg from AuroraServer: " + msg
+
 
     def send(self, msg):
         try:
@@ -26,7 +31,8 @@ class Comm(object):
             message = self.socket.recv()
             if DEBUG_LEVEL >= 2:
                 print "AuroraViz received msg from AuroraServer: " + message
-            processMsg(message)
-
+            if processMsg: processMsg(message)
+            return True
+        return False
 
 
