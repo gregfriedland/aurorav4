@@ -12,7 +12,11 @@ class Comm(object):
         self.poller.register(self.socket, zmq.POLLIN)
 
     def send(self, msg):
-        self.socket.send(msg, zmq.NOBLOCK)
+        try:
+            self.socket.send(msg, zmq.NOBLOCK)
+        except ZMQError, e:
+            print "Unable to send msg '%s' due to error: %s" % (msg, e)
+            
 
     # listen for new incoming commands
     def listen(self, processMsg):
