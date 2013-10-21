@@ -5,11 +5,11 @@ class Matrix(object):
     def __init__(self, width, height):
         self.width = width
         self.height = height
-        self.data = np.zeros((width, height, 3), dtype=np.uint8)
+        self._data = np.zeros((width, height, 3), dtype=np.uint8)
 
     def update(self):
         # output data to an image for debugging purposes
-        img = Image.fromarray(self.data)
+        img = Image.fromarray(self._data)
         img.save("public/image.png")
     
         # send data to micro
@@ -17,10 +17,9 @@ class Matrix(object):
 
     def set_pixel(self, x, y, r, g, b):
         # store pixel color
-        self.data[x,y,:] = (r,g,b)
-
-    def set_pixels(self, rs, gs, bs):
+        self._data[x,y,:] = (r,g,b)
+    
+    # expects data as (width, height, 3) numpy array
+    def set_pixels(self, data):
         # store pixel color
-        self.data[:,:,0] = rs
-        self.data[:,:,1] = gs
-        self.data[:,:,2] = bs
+        self._data = data.copy()
