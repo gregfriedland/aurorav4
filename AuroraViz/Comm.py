@@ -11,9 +11,9 @@ class Comm(object):
         self.poller = zmq.Poller()
         self.poller.register(self.socket, zmq.POLLIN)
     
-        print "Waiting for AuroraServer to start..."
-        msg = self.socket.recv()
-        print "AuroraViz received msg from AuroraServer: " + msg
+        #print "Waiting for AuroraServer to start..."
+        #msg = self.socket.recv()
+        #print "AuroraViz received msg from AuroraServer: " + msg
 
 
     def send(self, msg):

@@ -9,10 +9,9 @@ from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Comm import Comm
 
-#import os
-#os.environ["CFLAGS"] = "-DNPY_NO_DEPRECATED_API=NPY_1_7_API_VERSION"
 import pyximport; pyximport.install(setup_args={"include_dirs":numpy.get_include()})
 from AuroraViz.Bzr import Bzr
+from AuroraViz.AlienBlob import AlienBlob
 
 
 class AuroraViz(object):
@@ -23,6 +22,7 @@ class AuroraViz(object):
         "set_zoom": 1,
         "set_custom": 1,
         "reset": 0,
+        "set_accel": 3,
         #    "set_brightness": 1,
         "set_program": 1,
         "set_palette": 1,
@@ -55,20 +55,10 @@ class AuroraViz(object):
 
     # change the drawer
     def changeDrawer(self, drawerType):
-    #    if drawerType == DRAWER_TEXT:
-    #        drawer = TextDrawer(WIDTH, HEIGHT, settings[DRAWER_TEXT], globalSettings)
         if drawerType == Bzr.NAME:
             self.drawer = Bzr(self.matrix, self.settings[Bzr.NAME], self.globalSettings)
-    #    elif drawerType == DRAWER_TEST:
-    #        drawer = TestDrawer(WIDTH, HEIGHT, settings[DRAWER_TEST], &globalSettings)
-    #    elif drawerType == DRAWER_ALIENBLOB:
-    #        drawer = AlienBlob(WIDTH, HEIGHT, settings[DRAWER_ALIENBLOB], &globalSettings)
-    #    elif drawerType == DRAWER_PAINT:
-    #        drawer = PaintDrawer(WIDTH, HEIGHT, settings[DRAWER_PAINT], &globalSettings)
-    #    elif drawerType == DRAWER_PHAGE:
-    #        drawer = PhageDrawer(WIDTH, HEIGHT, settings[DRAWER_PHAGE], &globalSettings)
-    #    elif drawerType == DRAWER_OFF:
-    #        drawer = OffDrawer(WIDTH, HEIGHT, settings[DRAWER_OFF], &globalSettings)
+        elif drawerType == AlienBlob.NAME:
+            self.drawer = AlienBlob(self.matrix, self.settings[AlienBlob.NAME], self.globalSettings)
 
         self.drawer.setup()
         
@@ -79,11 +69,12 @@ class AuroraViz(object):
     def createDefaultDrawerSettings(self, palette):
         # globalSettings.text = startingText
 
+        # FIX move these settings to within the class
         settings = {}
         settings[Bzr.NAME] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, Bzr.SPEED_MULTIPLIER)
+        settings[AlienBlob.NAME] = DrawerSettings(0.6, 0.1, 0.1, 1, palette, AlienBlob.SPEED_MULTIPLIER)
     #    settings[DRAWER_TEXT] = DrawerSettings(1.0,0.05,1,1, palette, 1)
     #    settings[DRAWER_TEST] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, 1)
-    #    settings[DRAWER_ALIENBLOB] = DrawerSettings(0.6, 0.1, 0.1, 1, palette, ALIENBLOB_SPEED_MULTIPLIER)
     #    settings[DRAWER_PAINT] = DrawerSettings(0,0,0,0, palette, PAINT_SPEED_MULTIPLIER)
     #    settings[DRAWER_PHAGE] = DrawerSettings(0.5,0,0,0, palette, PHAGE_SPEED_MULTIPLIER)
     #    settings[DRAWER_OFF] = DrawerSettings(0,0,0,0, palette, 1)
@@ -91,13 +82,14 @@ class AuroraViz(object):
     #    settings[DRAWER_BEATBALLS] = DrawerSettings(0,0,0,0, palette, 1)
         return settings
 
+
     def loop(self):
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
             self.drawer.draw()
             self.matrix.update()
         
-            #auroraViz.comm.listen(self._processCmd)
+            auroraViz.comm.listen(self._processCmd)
             
             # output FPS every so often
             self.iter += 1
@@ -118,7 +110,10 @@ class AuroraViz(object):
     def _processCmd(self, cmd_str):
         args = cmd_str.split(" ")
         cmd = args[0]
-        if len(args) - 1 != AuroraViz.cmdNumArgs[cmd]:
+        if cmd not in AuroraViz.cmdNumArgs:
+            print "Received invalid msg: " + cmd_str
+            return
+        elif len(args) - 1 != AuroraViz.cmdNumArgs[cmd]:
             print "Received msg with invalid # of args: " + cmd_str
             return
         
@@ -170,13 +165,18 @@ class AuroraViz(object):
                 print "Set position: %s" % args[1]
                 self.drawer.getSettings().pos = int(args[1])
             
-            elif cmd == CMD_SET_COLOR_INDEX:
+            elif cmd == "set_colorindex":
                 print "Set color index: %s" % args[1]
                 self.drawer.getSettings().colorIndex = int(args[1])
             
-            elif cmd == CMD_SET_TOUCH:
+            elif cmd == "set_touch":
                 print "Touch: %s" % (" ".join(args[1:]))
                 self.drawer.getSettings().setTouch(int(args[1]), float(args[2]), float(args[3]))
+
+            elif cmd == "set_accel":
+                print "Acceleration: %s" % (" ".join(args[1:]))
+                # do something
+
             else:
                 print "Unknown command"
         except Exception, e:

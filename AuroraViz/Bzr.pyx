@@ -9,7 +9,7 @@ ctypedef np.double_t DTYPE_t
 class Bzr(Drawer):
     PRESS_RADIUS = 2
     SPEED_MULTIPLIER = 100
-    NAME = "bzr"
+    NAME = "Bzr"
     
     def __init__(self, matrix, settings, globalSettings):
         super(Bzr, self).__init__(matrix, settings, globalSettings)
@@ -43,10 +43,6 @@ class Bzr(Drawer):
             
         self._randomDots(0, 0, self.width2, self.height2)
 
-    def draw(self):
-        super(Bzr, self).draw()
-        pass
-
     def reset(self):
         self._randomDots(0, 0, self.width2, self.height2);
 
@@ -71,6 +67,8 @@ class Bzr(Drawer):
 
     @cython.boundscheck(False) # turn of bounds-checking for entire function
     def draw(self):
+        super(Bzr, self).draw()
+    
         speed = (self.settings.pos - self.lastPos) / Bzr.SPEED_MULTIPLIER
         self.lastPos = self.settings.pos
 

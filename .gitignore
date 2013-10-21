@@ -2,3 +2,5 @@ AuroraV4.xcodeproj
 test.html
 *.pyc
 node_modules/zmq
+*.so
+*.o

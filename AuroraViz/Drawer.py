@@ -59,6 +59,7 @@ class Drawer(object):
         assert(indices.shape == (self.width, self.height))
 
         indices = np.mod(indices + self.settings.colorIndex + 2*self.getNumColors(), self.getNumColors())
+        indices = indices.astype(int)
 
         palette = self.settings.palette
         rs = palette.b[indices]

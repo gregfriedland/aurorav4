@@ -1,5 +1,5 @@
 
-START_DRAWER = "bzr" # the drawer to start with on boot
+START_DRAWER = "AlienBlob" # the drawer to start with on boot
 DEBUG_LEVEL = 4
 
 FPS = 40    # the desired frames per second
@@ -24,4 +24,4 @@ PALETTE_DURATION = 120.0 # how often to change the palette
 #USE_AUDIO = 0
 
 SERVER_PORT = 4242
-COMM_LISTEN_TIMEOUT_MS = 10
+COMM_LISTEN_TIMEOUT_MS = 0
