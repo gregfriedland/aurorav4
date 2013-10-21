@@ -15,6 +15,7 @@ class DrawerSettings(object):
         self.custom = custom
         self.palette = palette
         self.speedMultiplier = speedMultiplier
+        self._dataBuf = numpy.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
 
 class Drawer(object):
     NAME = "Unknown"
@@ -62,18 +63,21 @@ class Drawer(object):
         indices = indices.astype(int)
 
         palette = self.settings.palette
-        rs = palette.b[indices]
-        gs = palette.g[indices]
-        bs = palette.b[indices]
-
-        self.matrix.set_pixels(rs, gs, bs)
+        self.setColorsByRGB(palette.r[indices], palette.g[indices], palette.b[indices])
 
     def setColorByRGB(self, x, y, r, g, b):
         if x < 0 or x >= self.width or y < 0 or y >= self.height: return
         self.matrix.set_pixel(x,y,r,g,b)
 
-    def setAll(self, r, g, b):
-        for x in range(self.width):
-            for y in range(self.height):
-                self.matrix.set_pixel(x,y,r,g,b)
+    def setColorsByRGB(self, rs, gs, bs):
+        self._dataBuf[:,:,0] = rs
+        self._dataBuf[:,:,1] = gs
+        self._dataBuf[:,:,2] = bs
+        self.matrix.set_pixels(self._dataBuf)
+        
+    def setAllByRGB(self, r, g, b):
+        self._dataBuf[:,:,0] = r
+        self._dataBuf[:,:,1] = g
+        self._dataBuf[:,:,2] = b
+        self.matrix.set_pixels(self._dataBuf)
 
