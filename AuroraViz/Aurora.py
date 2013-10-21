@@ -62,7 +62,7 @@ class AuroraViz(object):
 
         self.drawer.setup()
         
-        self.drawer.setAll(0,0,0)
+        self.drawer.setAllByRGB(0,0,0)
         self.matrix.update()
 
     # Initialize drawer settings that look good from the start
