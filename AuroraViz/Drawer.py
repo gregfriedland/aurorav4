@@ -63,7 +63,10 @@ class Drawer(object):
         indices = indices.astype(int)
 
         palette = self.settings.palette
-        self.setColorsByRGB(palette.rgb[indices])
+        rgbs = palette.rgb.take(indices.ravel(), axis=0)
+        #print palette.rgb.shape, indices.shape, palette.rgb[indices].shape, rgbs.shape
+        rgbs = rgbs.reshape((self.width, self.height, 3))
+        self.setColorsByRGB(rgbs.astype(np.uint8))
 
 #    def setColorByRGB(self, x, y, r, g, b):
 #        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
