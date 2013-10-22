@@ -14,7 +14,7 @@ static char alienblob_docstring[] = "Calculate AlienBlob values.";
 static double sineTable[360];
 
 //static float pnoise_harmonics(float x, float y, float z, int octaves, float decay);
-static void init_noise();
+static void init_noise(void);
 static float noise(float x, float y, float z, int octaves, float decay);
 static void alienblob(int width, int height, int numColors, double zoff, int perlinOctaves,
                double perlinDecay, int *indices);
@@ -80,7 +80,6 @@ static void alienblob(int width, int height, int numColors, double zoff, int per
                double perlinDecay, int *indices) {
   double incr = 0.3125;
   double noiseMult = 7;
-  int offset = 0;
   double multiplier = 0.2;
 
   double yy = 0;
@@ -242,7 +241,7 @@ static float *perlin_cosTable;
 static float perlin[PERLIN_SIZE+1];
 
 
-static void init_noise() {
+static void init_noise(void) {
   srandom(clock());
   
   perlin_TWOPI = perlin_PI = SINCOS_LENGTH;
