@@ -8,7 +8,7 @@ import random
 class AlienBlob(Drawer):
     SPEED_MULTIPLIER = 0.07
     NAME = "AlienBlob"
-    DETAIL = 2
+    DETAIL = 5
     DECAY = 0.5
     
     def __init__(self, matrix, settings, globalSettings):
