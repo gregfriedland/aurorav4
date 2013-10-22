@@ -1,13 +1,5 @@
-/*
- Ken Perlins improved noise   -  http://mrl.nyu.edu/~perlin/noise/
- C-port:  http://www.fundza.com/c4serious/noise/perlin/perlin.html
- by Malcolm Kesson;   arduino port by Peter Chiochetti, Sep 2007 :
- -  make permutation constant byte, obsoletes init(), lookup % 256
- */
-
 #include <Python.h>
 #include <math.h>
-
 
 static char module_docstring[] = "This module provides an interface for calculating Perlin noise in C.";
 static char pnoise_docstring[] = "Calculate 3D Perlin noise.";
@@ -65,7 +57,13 @@ static PyObject *pnoise_harmonics_wrap(PyObject *self, PyObject *args) {
 
 
 
-///////////////////////// Non-python C code
+/*
+ Ken Perlins improved noise   -  http://mrl.nyu.edu/~perlin/noise/
+ C-port:  http://www.fundza.com/c4serious/noise/perlin/perlin.html
+ by Malcolm Kesson;   arduino port by Peter Chiochetti, Sep 2007 :
+ -  make permutation constant byte, obsoletes init(), lookup % 256
+ */
+
 
 static const uint8_t p[] = {   151,160,137,91,90, 15,131, 13,201,95,96,
   53,194,233, 7,225,140,36,103,30,69,142, 8,99,37,240,21,10,23,190, 6,
