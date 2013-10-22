@@ -56,11 +56,15 @@ class Drawer(object):
 #  
 #        self.matrix.set_pixel(x, y, r, g, b)
 
+    @profile
     def setColorsByIndex(self, indices):
         assert(indices.shape == (self.width, self.height))
 
-        indices = np.mod(indices + self.colorIndex + 2*self.getNumColors(), self.getNumColors())
-        indices = indices.astype(int)
+        #indices = np.mod(indices + self.colorIndex + 2*self.getNumColors(), self.getNumColors())
+        #indices = indices.astype(int)
+        numColors = self.getNumColors()
+        indices = indices + self.colorIndex + 2 * numColors
+        indices = indices - (indices/numColors)*numColors
 
         palette = self.settings.palette
         rgbs = palette.rgb.take(indices.ravel(), axis=0)
