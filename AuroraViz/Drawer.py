@@ -64,7 +64,8 @@ class Drawer(object):
         #indices = indices.astype(int)
         numColors = self.getNumColors()
         indices = indices + int(self.colorIndex) + 2 * numColors
-        indices = indices - (indices/numColors)*numColors
+        indices[indices > numColors] = indices[indices > numColors] % numColors
+        #indices = indices - (indices/numColors)*numColors
 
         palette = self.settings.palette
         rgbs = palette.rgb.take(indices.ravel(), axis=0)
