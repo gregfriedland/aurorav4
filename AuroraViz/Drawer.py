@@ -44,44 +44,18 @@ class Drawer(object):
         self.globalSettings = globalSettings
         self._dataBuf = np.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
     
-#    def setColorByIndex(self, x, y, index):
-#        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
-#      
-#        index = (index + self.colorIndex + 2*self.getNumColors()) % self.getNumColors();
-#  
-#        palette = self.settings.palette
-#        r = palette.r[index]
-#        g = palette.g[index]
-#        b = palette.b[index]
-#  
-#        self.matrix.set_pixel(x, y, r, g, b)
-
-    @profile
     def setColorsByIndex(self, indices):
         assert(indices.shape == (self.width, self.height))
 
         numColors = self.getNumColors()
         indices = np.mod(indices + (int(self.colorIndex) + 2*numColors), numColors)
 
-#        numColors = self.getNumColors()
-#        indices = indices.ravel() + (int(self.colorIndex) + 2 * numColors)
-#        gtNumColors = indices>numColors
-#        np.putmask(indices, gtNumColors, np.mod(indices.take(gtNumColors,axis=0), numColors))
-
         palette = self.settings.palette
         rgbs = palette.rgb.take(indices.ravel(), axis=0)
-        #print palette.rgb.shape, indices.shape, palette.rgb[indices].shape, rgbs.shape
         rgbs = rgbs.reshape((self.width, self.height, 3))
         self.setColorsByRGB(rgbs.astype(np.uint8))
 
-#    def setColorByRGB(self, x, y, r, g, b):
-#        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
-#        self.matrix.set_pixel(x,y,r,g,b)
-
     def setColorsByRGB(self, rgbs):
-#        self._dataBuf[:,:,0] = rs
-#        self._dataBuf[:,:,1] = gs
-#        self._dataBuf[:,:,2] = bs
         self.matrix.set_pixels(rgbs)
         
     def setAllByRGB(self, r, g, b):
