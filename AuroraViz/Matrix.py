@@ -15,10 +15,10 @@ class Matrix(object):
         # send data to micro
         pass
 
-    def set_pixel(self, x, y, r, g, b):
-        # store pixel color
-        self._data[x,y,:] = (r,g,b)
-    
+#    def set_pixel(self, x, y, r, g, b):
+#        # store pixel color
+#        self._data[x,y,:] = (r,g,b)
+
     # expects data as (width, height, 3) numpy array
     def set_pixels(self, data):
         # store pixel color

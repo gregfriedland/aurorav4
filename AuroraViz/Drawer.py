@@ -44,17 +44,17 @@ class Drawer(object):
         self.globalSettings = globalSettings
         self._dataBuf = np.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
     
-    def setColorByIndex(self, x, y, index):
-        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
-      
-        index = (index + self.colorIndex + 2*self.getNumColors()) % self.getNumColors();
-  
-        palette = self.settings.palette
-        r = palette.r[index]
-        g = palette.g[index]
-        b = palette.b[index]
-  
-        self.matrix.set_pixel(x, y, r, g, b)
+#    def setColorByIndex(self, x, y, index):
+#        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
+#      
+#        index = (index + self.colorIndex + 2*self.getNumColors()) % self.getNumColors();
+#  
+#        palette = self.settings.palette
+#        r = palette.r[index]
+#        g = palette.g[index]
+#        b = palette.b[index]
+#  
+#        self.matrix.set_pixel(x, y, r, g, b)
 
     def setColorsByIndex(self, indices):
         assert(indices.shape == (self.width, self.height))
@@ -63,17 +63,17 @@ class Drawer(object):
         indices = indices.astype(int)
 
         palette = self.settings.palette
-        self.setColorsByRGB(palette.r[indices], palette.g[indices], palette.b[indices])
+        self.setColorsByRGB(palette.rgb[indices])
 
-    def setColorByRGB(self, x, y, r, g, b):
-        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
-        self.matrix.set_pixel(x,y,r,g,b)
+#    def setColorByRGB(self, x, y, r, g, b):
+#        if x < 0 or x >= self.width or y < 0 or y >= self.height: return
+#        self.matrix.set_pixel(x,y,r,g,b)
 
-    def setColorsByRGB(self, rs, gs, bs):
-        self._dataBuf[:,:,0] = rs
-        self._dataBuf[:,:,1] = gs
-        self._dataBuf[:,:,2] = bs
-        self.matrix.set_pixels(self._dataBuf)
+    def setColorsByRGB(self, rgbs):
+#        self._dataBuf[:,:,0] = rs
+#        self._dataBuf[:,:,1] = gs
+#        self._dataBuf[:,:,2] = bs
+        self.matrix.set_pixels(rgbs)
         
     def setAllByRGB(self, r, g, b):
         self._dataBuf[:,:,0] = r

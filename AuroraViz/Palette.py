@@ -20,6 +20,7 @@ class Palette(object):
         self.r = np.zeros(PALETTE_SIZE, dtype=int)
         self.g = np.zeros(PALETTE_SIZE, dtype=int)
         self.b = np.zeros(PALETTE_SIZE, dtype=int)
+        self.rgb = np.zeros((PALETTE_SIZE, 3), dtype=np.int32)
         self.load(paletteIndex)
         self._paletteIndex = paletteIndex
 
@@ -46,12 +47,14 @@ class Palette(object):
                     self.r[j] = interp(r1, r2, i, colorsThisHex)
                     self.g[j] = interp(g1, g2, i, colorsThisHex)
                     self.b[j] = interp(b1, b2, i, colorsThisHex)
+                    self.rgb[j] = (self.r[j], self.g[j], self.b[j])
                     if DEBUG_LEVEL>=3 and j%10 == 0:
                         print "  Color %d: %d %d %d" % (j, self.r[j], self.g[j], self.b[j])
                     j += 1
             r1 = r2
             g1 = g2
             b1 = b2
+
 
 paletteBaseColors = [
     0xFF0000,0xFF0000,0xFFFFFF,0xFF0000,0xFF0000,0xFF0000, #1
