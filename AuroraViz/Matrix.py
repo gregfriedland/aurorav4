@@ -8,10 +8,10 @@ class Matrix(object):
         self._data = np.zeros((width, height, 3), dtype=np.uint8)
 
     def update(self):
-        # output data to an image for debugging purposes
-        img = Image.fromarray(self._data)
-        img.save("public/image.png")
-    
+        # output data to an image for debugging purposes (runs slowly on RPi)
+#        img = Image.fromarray(self._data)
+#        img.save("public/image.png")
+
         # send data to micro
         pass
 
