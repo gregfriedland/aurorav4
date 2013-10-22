@@ -10,9 +10,8 @@ static char module_docstring[] = "This module provides an interface for calculat
 static char bzr_docstring[] = "Calculate BZR values.";
 
 
-void bzr(int state, int numStates, int width, int height,
-         int width2, int height2, double *a, double *b, double *c,
-         int p, int q, double zoom, int numColors, int *indices);
+void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
+         int p, int q, double zoom, double *a, double *b, double *c, int *indices);
 
 static PyObject *bzr_wrap(PyObject *self, PyObject *args);
 
@@ -21,8 +20,8 @@ static PyMethodDef module_methods[] = {
   {NULL, NULL, 0, NULL}
 };
 
-PyMODINIT_FUNC initBzr(void) {
-  PyObject *m = Py_InitModule3("Bzr", module_methods, module_docstring);
+PyMODINIT_FUNC init_Bzr(void) {
+  PyObject *m = Py_InitModule3("_Bzr", module_methods, module_docstring);
   if (m == NULL)
     return;
 
@@ -38,8 +37,7 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   PyObject *indices_obj;
   
   /* Parse the input tuple */
-  if (!PyArg_ParseTuple(args, "iiiiiiOOOiidiO", &state, &numStates, &width, &height, &width2, &height2,
-                        &a_obj, &b_obj, &c_obj, &p, &q, &zoom, &numColors, &indices_obj))
+  if (!PyArg_ParseTuple(args, "iiiiiiiiidOOOO", &width, &height, &numColors, &width2, &height2, &state, &numStates, &p, &q, &zoom, &a_obj, &b_obj, &c_obj,  &indices_obj))
     return NULL;
   
   /* Interpret the input objects as numpy arrays. */
@@ -49,16 +47,13 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   PyObject *indices_arr = PyArray_FROM_OTF(indices_obj, NPY_INT, NPY_IN_ARRAY);
   
   /* If that didn't work, throw an exception. */
-  if (a_arr == NULL || b_arr == NULL || c_arr == NULL | indices_arr == NULL) {
+  if (a_arr == NULL || b_arr == NULL || c_arr == NULL || indices_arr == NULL) {
     Py_XDECREF(a_arr);
     Py_XDECREF(b_arr);
     Py_XDECREF(c_arr);
     Py_XDECREF(indices_arr);
     return NULL;
   }
-
-  /* How many data points are there? */
-  int N = (int)PyArray_DIM(a_arr, 0);
  
   /* Get pointers to the data as C-types. */
   double *a = (double*)PyArray_DATA(a_arr);
@@ -66,9 +61,7 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   double *c = (double*)PyArray_DATA(c_arr);
   int *indices = (int*)PyArray_DATA(indices_arr);
 
-  bzr(state, numStates, width, height,
-      width2, height2, a, b, c,
-      p, q, zoom, numColors, indices);
+  bzr(width, height, numColors, width2, height2, state, numStates, p, q, zoom, a, b, c, indices);
   
   /* Clean up. */
   Py_XDECREF(a_arr);
@@ -84,9 +77,8 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
 
 
 
-void bzr(int state, int numStates, int width, int height,
-         int width2, int height2, double *a, double *b, double *c,
-         int p, int q, double zoom, int numColors, int *indices) {
+void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
+         int p, int q, double zoom, double *a, double *b, double *c, int *indices) {
   if (state == 0) {
     for (int x=0; x<width2; x++) {
       for (int y=0; y<height2; y++) {
@@ -113,23 +105,26 @@ void bzr(int state, int numStates, int width, int height,
         c[ind] = MIN(MAX(c_c + c_c * ( c_a - c_b ), 0), 1);
       }
     }
+    p = 1-p;
+    q = 1-q;
   }
   
-  // now interpolate between the q and p states so we can slow things down
-  // the zoom should range from (0.1 to 1) * factor
-  // to use no zoom, set settings.zoom = (32 / 48 - 0.1) / 0.9 ~= 0.63
-  zoom = (zoom * 0.9 + 0.1) * width2 / width;
-
   for (int x=0; x<width; x++) {
     for (int y=0; y<height; y++) {
       int x2 = x * zoom;
       int y2 = y * zoom;
-      double a_p = a[x2 + y2*width2 + q*width2*height2*p];
-      double a_q = a[x2 + y2*width2 + q*width2*height2*q];
+      double a_p = a[x2 + y2*width2 + width2*height2*p];
+      double a_q = a[x2 + y2*width2 + width2*height2*q];
       
       // interpolate
       double a_val = a_p*state/numStates + a_q*(numStates-state)/numStates;
-      indices[x + y*width] = a_val * (numColors-1);
+//      if (x == 0 && y ==0) {
+//        printf("%d: %.2f -> (%.2f) -> %.2f", state, a_q, a_val, a_p);
+//      }
+      indices[x*height + y] = a_val * (numColors-1);
     }
   }
 }
+
+
+

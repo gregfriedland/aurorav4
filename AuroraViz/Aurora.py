@@ -72,7 +72,7 @@ class AuroraViz(object):
         # FIX move these settings to within the class
         settings = {}
         settings[Bzr.NAME] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, Bzr.SPEED_MULTIPLIER)
-        settings[AlienBlob.NAME] = DrawerSettings(0.6, 0.1, 0.1, 1, palette, AlienBlob.SPEED_MULTIPLIER)
+        settings[AlienBlob.NAME] = DrawerSettings(0.6, 0, 0.1, 1, palette, AlienBlob.SPEED_MULTIPLIER)
     #    settings[DRAWER_TEXT] = DrawerSettings(1.0,0.05,1,1, palette, 1)
     #    settings[DRAWER_TEST] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, 1)
     #    settings[DRAWER_PAINT] = DrawerSettings(0,0,0,0, palette, PAINT_SPEED_MULTIPLIER)
@@ -163,11 +163,11 @@ class AuroraViz(object):
             
             elif cmd == "set_position":
                 print "Set position: %s" % args[1]
-                self.drawer.getSettings().pos = int(args[1])
+                self.drawer.pos = int(args[1])
             
             elif cmd == "set_colorindex":
                 print "Set color index: %s" % args[1]
-                self.drawer.getSettings().colorIndex = int(args[1])
+                self.drawer.colorIndex = int(args[1])
             
             elif cmd == "set_touch":
                 print "Touch: %s" % (" ".join(args[1:]))

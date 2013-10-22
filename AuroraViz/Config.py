@@ -1,5 +1,5 @@
 
-START_DRAWER = "AlienBlob" # the drawer to start with on boot
+START_DRAWER = "Bzr" # the drawer to start with on boot
 DEBUG_LEVEL = 4
 
 FPS = 40    # the desired frames per second

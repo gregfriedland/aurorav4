@@ -15,7 +15,6 @@ class DrawerSettings(object):
         self.custom = custom
         self.palette = palette
         self.speedMultiplier = speedMultiplier
-        self._dataBuf = numpy.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
 
 class Drawer(object):
     NAME = "Unknown"
@@ -31,23 +30,24 @@ class Drawer(object):
         speed = self.settings.speed
         colorCycling = self.settings.colorCycling
       
-        self.settings.pos += speed * self.settings.speedMultiplier
+        self.pos += speed * self.settings.speedMultiplier
         colorCyclingMultiplier = self.getNumColors()/40
-        self.settings.colorIndex += colorCycling * colorCyclingMultiplier
+        self.colorIndex += colorCycling * colorCyclingMultiplier
 
     def __init__(self, matrix, settings, globalSettings):
+        self.pos = 0.0
+        self.colorIndex = 0
         self.matrix = matrix
         self.width = matrix.width
         self.height = matrix.height
         self.settings = settings
         self.globalSettings = globalSettings
-        self.settings.pos = 0
-        self.settings.colorIndex = 0
+        self._dataBuf = np.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
     
     def setColorByIndex(self, x, y, index):
         if x < 0 or x >= self.width or y < 0 or y >= self.height: return
       
-        index = (index + self.settings.colorIndex + 2*self.getNumColors()) % self.getNumColors();
+        index = (index + self.colorIndex + 2*self.getNumColors()) % self.getNumColors();
   
         palette = self.settings.palette
         r = palette.r[index]
@@ -59,7 +59,7 @@ class Drawer(object):
     def setColorsByIndex(self, indices):
         assert(indices.shape == (self.width, self.height))
 
-        indices = np.mod(indices + self.settings.colorIndex + 2*self.getNumColors(), self.getNumColors())
+        indices = np.mod(indices + self.colorIndex + 2*self.getNumColors(), self.getNumColors())
         indices = indices.astype(int)
 
         palette = self.settings.palette
