@@ -63,9 +63,9 @@ class Drawer(object):
         #indices = np.mod(indices + self.colorIndex + 2*self.getNumColors(), self.getNumColors())
         #indices = indices.astype(int)
         numColors = self.getNumColors()
-        indices = indices + int(self.colorIndex) + 2 * numColors
+        indices = indices.ravel() + int(self.colorIndex) + 2 * numColors
         gtNumColors = indices>numColors
-        indices[gtNumColors] = np.mod(indices[gtNumColors], numColors)
+        np.putmask(indices, gtNumColors, np.mod(indices.take(gtNumColors,axis=0), numColors))
         #indices[indices > numColors] = indices[indices > numColors] % numColors
         #indices = indices - (indices/numColors)*numColors
 
