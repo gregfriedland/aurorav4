@@ -3,13 +3,13 @@ $(document).ready(function() {
 
   
   function updateImage() {
-    var src = "/public/image.png?random="+new Date().getTime();
+    var src = "/image.png?random="+new Date().getTime();
     $("#screenShot").attr("src", src)  
-    $("#screenShot").fadeOut(function(){
-       $("#screenShot").fadeIn();
-    });
+//    $("#screenShot").fadeOut(function(){
+//       $("#screenShot").fadeIn();
+//    });
     
-    setTimeout(updateImage, 250);     
+    setTimeout(updateImage, 100);
   }
   
   $('#bzr_btn').click(function(event) {
@@ -40,13 +40,13 @@ $(document).ready(function() {
     // Grab the acceleration from the results
     var accel = eventData.acceleration;
     if (Math.abs(accel.x - lastAccelX) > 0.1 || Math.abs(accel.y - lastAccelY) > 0.1 || Math.abs(accel.z - lastAccelZ) > 0.1) {
-        var msg = "set_accel " + accel.x.toFixed(2) + " " + accel.y.toFixed(2) + " " + accel.z.toFixed(2);
-        $.ajax({ type: "POST", url: "/cmd", data: { request: msg } });
-    
-        lastAccelX = accel.x;
-        lastAccelY = accel.y;
-        lastAccelZ = accel.z;
-      }
+      var msg = "set_accel " + accel.x.toFixed(2) + " " + accel.y.toFixed(2) + " " + accel.z.toFixed(2);
+      $.ajax({ type: "POST", url: "/cmd", data: { request: msg } });
+  
+      lastAccelX = accel.x;
+      lastAccelY = accel.y;
+      lastAccelZ = accel.z;
+    }
     
     // Grab the rotation rate from the results
     var rotation = eventData.rotationRate;
