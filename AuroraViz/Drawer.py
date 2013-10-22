@@ -60,14 +60,13 @@ class Drawer(object):
     def setColorsByIndex(self, indices):
         assert(indices.shape == (self.width, self.height))
 
-        #indices = np.mod(indices + self.colorIndex + 2*self.getNumColors(), self.getNumColors())
-        #indices = indices.astype(int)
         numColors = self.getNumColors()
-        indices = indices.ravel() + int(self.colorIndex) + 2 * numColors
-        gtNumColors = indices>numColors
-        np.putmask(indices, gtNumColors, np.mod(indices.take(gtNumColors,axis=0), numColors))
-        #indices[indices > numColors] = indices[indices > numColors] % numColors
-        #indices = indices - (indices/numColors)*numColors
+        indices = np.mod(indices + (int(self.colorIndex) + 2*numColors), numColors)
+
+#        numColors = self.getNumColors()
+#        indices = indices.ravel() + (int(self.colorIndex) + 2 * numColors)
+#        gtNumColors = indices>numColors
+#        np.putmask(indices, gtNumColors, np.mod(indices.take(gtNumColors,axis=0), numColors))
 
         palette = self.settings.palette
         rgbs = palette.rgb.take(indices.ravel(), axis=0)
