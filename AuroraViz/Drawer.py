@@ -63,7 +63,7 @@ class Drawer(object):
         #indices = np.mod(indices + self.colorIndex + 2*self.getNumColors(), self.getNumColors())
         #indices = indices.astype(int)
         numColors = self.getNumColors()
-        indices = indices + self.colorIndex + 2 * numColors
+        indices = indices + int(self.colorIndex) + 2 * numColors
         indices = indices - (indices/numColors)*numColors
 
         palette = self.settings.palette
