@@ -4,3 +4,4 @@ test.html
 node_modules/zmq
 *.so
 *.o
+*.png
