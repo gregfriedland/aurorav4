@@ -1,32 +1,44 @@
 $(document).ready(function() {
   console.log('init');
+  //var oldImgSrc = "";
 
-  
   function updateImage() {
     var src = "/image.png?random="+new Date().getTime();
-    $("#screenShot").attr("src", src)  
-//    $("#screenShot").fadeOut(function(){
-//       $("#screenShot").fadeIn();
+
+    // try to preload the image
+    // Alternatively you could use:
+//    var img = new Image();
+//    img.onload = function() {
+//      $("#screenShot").html(img);
+//    }
+//    img.src = src;
+    $('<img/>').attr({ src: src }).load(function() {
+      $("#screenShot").attr("src", src);
+    });
+
+//    $("#screenShot").attr("src", src).load(function() {
+//      //$("#screenShot").show();
 //    });
     
+//    oldImgSrc = src;
     setTimeout(updateImage, 100);
   }
   
   $('#bzr_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program bzr" } });
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program Bzr" } });
   });
   
   $('#alienblob_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program alienblob" } })
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program AlienBlob" } })
       .done(function( msg ) { //alert( "Request received: " + msg.data );
     });
   });
 
   $('#randomize_params_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "randomizeParams" } });
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "randomize_params" } });
   });
 
   if (window.DeviceMotionEvent) {

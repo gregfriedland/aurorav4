@@ -30,6 +30,7 @@ class AuroraViz(object):
         "set_colorindex": 1,
         "set_touch": 3,
         "set_text": 3,
+        "randomize_params":0,
     }
         
 
@@ -59,6 +60,8 @@ class AuroraViz(object):
             self.drawer = Bzr(self.matrix, self.settings[Bzr.NAME], self.globalSettings)
         elif drawerType == AlienBlob.NAME:
             self.drawer = AlienBlob(self.matrix, self.settings[AlienBlob.NAME], self.globalSettings)
+        else:
+            print "Unknown drawer type: " + drawerType
 
         self.drawer.setup()
         
@@ -177,6 +180,16 @@ class AuroraViz(object):
                 print "Acceleration: %s" % (" ".join(args[1:]))
                 # do something
 
+            elif cmd == "randomize_params":
+                print "Randomizing params"
+                settings = self.drawer.getSettings()
+                settings.speed = random.random()
+                settings.colorCycling = random.random()
+                settings.zoom = random.random()
+                settings.palette.load(random.randint(0,NUM_PALETTES-1))
+                self.drawer.reset()
+                self.sendSettings()
+
             else:
                 print "Unknown command"
         except Exception, e:
@@ -187,7 +200,7 @@ class AuroraViz(object):
         self.comm.send("set_speed %.2f" % self.drawer.getSettings().speed)
         self.comm.send("set_colorcycling %.2f" % self.drawer.getSettings().speed)
         self.comm.send("set_zoom %.2f" % self.drawer.getSettings().zoom)
-        self.comm.send("set_program %s" % self.drawer.getName())
+        self.comm.send("set_program %s" % self.drawer.NAME)
         self.comm.send("set_palette %d" % self.drawer.getSettings().palette.getIndex())
         if DEBUG_LEVEL >= 1:
             print "Done sending settings"

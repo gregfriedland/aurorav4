@@ -21,7 +21,6 @@ class Drawer(object):
     
     def setup(self): pass
     def reset(self): pass
-    def getName(self): return Drawer.NAME
 
     def getNumColors(self): return PALETTE_SIZE
     def getSettings(self): return self.settings

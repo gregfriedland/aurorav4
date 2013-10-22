@@ -9,8 +9,8 @@ class Matrix(object):
 
     def update(self):
         # output data to an image for debugging purposes (runs slowly on RPi)
-#        img = Image.fromarray(self._data)
-#        img.save("public/image.png")
+        img = Image.fromarray(self._data)
+        img.save("public/image.png")
 
         # send data to micro
         pass
