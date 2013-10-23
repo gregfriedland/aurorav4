@@ -1,11 +1,11 @@
 from AuroraViz.Drawer import Drawer
 from AuroraViz._Bzr import bzr
 import numpy as np
-import random
+import random, math
 
 class Bzr(Drawer):
     PRESS_RADIUS = 2
-    SPEED_MULTIPLIER = 1000
+    SPEED_MULTIPLIER = 100
     NAME = "Bzr"
     
     def __init__(self, matrix, settings, globalSettings):
@@ -55,7 +55,7 @@ class Bzr(Drawer):
         speed = float(self.pos - self.lastPos) / Bzr.SPEED_MULTIPLIER
         self.lastPos = self.pos
 
-        numStates = Bzr.SPEED_MULTIPLIER - int(np.sqrt(np.sqrt(speed)) * (Bzr.SPEED_MULTIPLIER-1))
+        numStates = Bzr.SPEED_MULTIPLIER - int(math.pow(speed, 0.25) * (Bzr.SPEED_MULTIPLIER-1))
         if self.state >= numStates:
             self.state = numStates-1
 

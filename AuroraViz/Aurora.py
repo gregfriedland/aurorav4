@@ -161,7 +161,7 @@ class AuroraViz(object):
 
             elif cmd == "set_palette":
                 print "Set palette: %s" % args[1]
-                self.drawer.palette.load(int(args[1]) % NUM_PALETTES)
+                self.drawer.getSettings().palette.load(int(args[1]) % NUM_PALETTES)
                 self.lastPaletteChgTime = time.time()
             
             elif cmd == "set_position":

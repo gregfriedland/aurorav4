@@ -1,6 +1,7 @@
 $(document).ready(function() {
   console.log('init');
 
+  /////////////// Image loading //////////////////
   function updateImage() {
     $.ajax({
       type: "GET",
@@ -15,7 +16,9 @@ $(document).ready(function() {
       }});
     setTimeout(updateImage, 100);
   }
-    
+  
+  
+  /////////////// UI handling //////////////////
   $('#bzr_btn').click(function(event) {
     event.preventDefault();
     $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program Bzr" } });
@@ -33,6 +36,28 @@ $(document).ready(function() {
     $.ajax({ type: "POST", url: "/cmd", data: { request: "randomize_params" } });
   });
 
+  $('#speedslider').bind("change", function(event, ui) {
+    var val = $('#speedslider').slider().val() / 100.0;
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_speed " + val } });
+  });
+  
+  $('#colorslider').bind("change", function(event, ui) {
+    var val = $('#colorslider').slider().val() / 100.0;
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_colorcycling " + val } });
+  });
+  
+  $('#zoomslider').bind("change", function(event, ui) {
+    var val = $('#zoomslider').slider().val() / 100.0;
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_zoom " + val } });
+  });
+  
+  $('#paletteslider').on('slidestop', function( event ) {
+    var val = $('#paletteslider').slider().val();
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_palette " + val } });
+  });
+
+
+  /////////////// Accelerometer handling //////////////////
   if (window.DeviceMotionEvent) {
     window.addEventListener('devicemotion', deviceMotionHandler, false);
   } else {
