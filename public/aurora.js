@@ -8,8 +8,10 @@ $(document).ready(function() {
       contentType: "image/png",
       timeout: 100,
       success: function(data) {
-        $('#screenShot').attr("src", data);
-        //console.log("Got image: " + data);
+        if (data.length != 0) {
+          $('#screenShot').attr("src", data);
+          //console.log("Got image: " + data);
+        }
       }});
     setTimeout(updateImage, 100);
   }

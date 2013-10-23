@@ -40,9 +40,11 @@ app.get('/image', function(req, res) {
   fs.readFile("public/image.png", function(err, original_data){
     if (err) {
       console.log("Error loading image file: " + err);
+      res.send("");
       return;
     } else if (original_data.length == 0) {
       //console.log("Error loading iamge file: has no data");
+      res.send("");
       return;
     }
     

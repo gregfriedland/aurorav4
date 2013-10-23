@@ -6,11 +6,14 @@ class Matrix(object):
         self.width = width
         self.height = height
         self._data = np.zeros((width, height, 3), dtype=np.uint8)
+        self._imageIter = 0
 
     def update(self):
         # output data to an image for debugging purposes (runs slowly on RPi)
-        img = Image.fromarray(self._data)
-        img.save("public/image.png")
+        if self._imageIter % 3 == 0: # only writes every 3rd image = ~10fps
+            img = Image.fromarray(self._data)
+            img.save("public/image.png")
+        self._imageIter += 1
 
         # send data to micro
         pass
