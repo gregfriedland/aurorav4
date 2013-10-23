@@ -1,29 +1,19 @@
 $(document).ready(function() {
   console.log('init');
-  //var oldImgSrc = "";
 
   function updateImage() {
-    var src = "/image.png?random="+new Date().getTime();
-
-    // try to preload the image
-    // Alternatively you could use:
-//    var img = new Image();
-//    img.onload = function() {
-//      $("#screenShot").html(img);
-//    }
-//    img.src = src;
-    $('<img/>').attr({ src: src }).load(function() {
-      $("#screenShot").attr("src", src);
-    });
-
-//    $("#screenShot").attr("src", src).load(function() {
-//      //$("#screenShot").show();
-//    });
-    
-//    oldImgSrc = src;
+    $.ajax({
+      type: "GET",
+      url:'/image?random='+new Date().getTime(),
+      contentType: "image/png",
+      timeout: 100,
+      success: function(data) {
+        $('#screenShot').attr("src", data);
+        //console.log("Got image: " + data);
+      }});
     setTimeout(updateImage, 100);
   }
-  
+    
   $('#bzr_btn').click(function(event) {
     event.preventDefault();
     $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program Bzr" } });

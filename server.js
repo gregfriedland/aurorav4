@@ -36,6 +36,30 @@ app.post('/cmd', function(req, res) {
   res.send({data: "Success"});
 });
 
-app.listen(8080);
+app.get('/image', function(req, res) {
+  fs.readFile("public/image.png", function(err, original_data){
+    if (err) {
+      console.log("Error loading image file: " + err);
+      return;
+    } else if (original_data.length == 0) {
+      //console.log("Error loading iamge file: has no data");
+      return;
+    }
+    
+    var base64Image = original_data.toString('base64');
+    var image = "data:image/png;base64," + base64Image;
+    res.send(image);
+  });
+});
+         
+
+server = app.listen(8080);
 console.log('Express started on port 8080');
+
+process.on('SIGINT', function() {
+  server.close();
+  // calling .shutdown allows your process to exit normally
+  toobusy.shutdown();
+  process.exit();
+});
 
