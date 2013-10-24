@@ -153,7 +153,7 @@ class AuroraViz(object):
             
             elif cmd == "set_custom":
                 print "Set custom: %s" % args[1]
-                self.drawer.getSettings().zoom = float(args[1])
+                self.drawer.getSettings().custom = float(args[1])
             
             elif cmd == "set_program":
                 print "Set program: %s" % args[1]

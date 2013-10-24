@@ -8,7 +8,7 @@ import random
 class AlienBlob(Drawer):
     SPEED_MULTIPLIER = 0.07
     NAME = "AlienBlob"
-    DETAIL = 5
+    MAX_DETAIL = 7
     DECAY = 0.5
     
     def __init__(self, matrix, settings, globalSettings):
@@ -24,5 +24,6 @@ class AlienBlob(Drawer):
     def draw(self):
         super(AlienBlob, self).draw()
 
-        alienblob(self.matrix.width, self.matrix.height, self.getNumColors(), self.pos, AlienBlob.DETAIL, AlienBlob.DECAY, self._indices)
+        alienblob(self.matrix.width, self.matrix.height, self.getNumColors(), self.pos, int(self.getSettings().custom *
+                  AlienBlob.MAX_DETAIL), AlienBlob.DECAY, self.getSettings().zoom, self._indices)
         self.setColorsByIndex(self._indices)

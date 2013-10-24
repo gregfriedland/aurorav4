@@ -51,6 +51,11 @@ $(document).ready(function() {
     $.ajax({ type: "POST", url: "/cmd", data: { request: "set_zoom " + val } });
   });
   
+  $('#customslider').bind("change", function(event, ui) {
+    var val = $('#customslider').slider().val() / 100.0;
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_custom " + val } });
+  });
+  
   $('#paletteslider').on('slidestop', function( event ) {
     var val = $('#paletteslider').slider().val();
     $.ajax({ type: "POST", url: "/cmd", data: { request: "set_palette " + val } });

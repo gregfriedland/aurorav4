@@ -17,7 +17,7 @@ static double sineTable[360];
 static void init_noise(void);
 static float noise(float x, float y, float z, int octaves, float decay);
 static void alienblob(int width, int height, int numColors, double zoff, int perlinOctaves,
-               double perlinDecay, int *indices);
+               double perlinDecay, double zoom, int *indices);
 static PyObject *alienblob_wrap(PyObject *self, PyObject *args);
 
 
@@ -42,14 +42,14 @@ PyMODINIT_FUNC init_AlienBlob(void) {
 
 static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   int width, height, numColors, perlinOctaves;
-  double perlinDecay, zoff;
+  double perlinDecay, zoff, zoom;
   int *indices;
   
   PyObject *indices_obj;
   
   /* Parse the input tuple */
-  if (!PyArg_ParseTuple(args, "iiididO", &width, &height, &numColors, &zoff, &perlinOctaves,
-                        &perlinDecay, &indices_obj))
+  if (!PyArg_ParseTuple(args, "iiididdO", &width, &height, &numColors, &zoff, &perlinOctaves,
+                        &perlinDecay, &zoom, &indices_obj))
     return NULL;
   
   /* Interpret the input objects as numpy arrays. */
@@ -64,7 +64,7 @@ static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   /* Get pointers to the data as C-types. */
   indices = (int*)PyArray_DATA(indices_arr);
   
-  alienblob(width, height, numColors, zoff, perlinOctaves, perlinDecay, indices);
+  alienblob(width, height, numColors, zoff, perlinOctaves, perlinDecay, zoom, indices);
   
   /* Clean up. */
   Py_XDECREF(indices_arr);
@@ -77,10 +77,10 @@ static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
 
 
 static void alienblob(int width, int height, int numColors, double zoff, int perlinOctaves,
-               double perlinDecay, int *indices) {
+               double perlinDecay, double zoom, int *indices) {
   double incr = 0.3125;
   double noiseMult = 7;
-  double multiplier = 0.2;
+  double multiplier = (2-zoom*2) + 0.02;
 
   double yy = 0;
   for (int y = 0; y < height; y++) {
