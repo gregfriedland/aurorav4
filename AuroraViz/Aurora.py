@@ -105,7 +105,9 @@ class AuroraViz(object):
             # change the palette every so often
             if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
                 auroraViz.drawer.getSettings().palette.load(random.randint(0,NUM_PALETTES-1))
-                auroraViz.sendPalette()
+                #auroraViz.sendPalette()
+                auroraViz.sendSettings()
+
                 self.lastPaletteChgTime = newTime
 
             self.lastUpdateTime = time.time()
@@ -197,17 +199,21 @@ class AuroraViz(object):
 
     # send the current settings values back to the controller
     def sendSettings(self):
-        self.comm.send("set_speed %.2f" % self.drawer.getSettings().speed)
-        self.comm.send("set_colorcycling %.2f" % self.drawer.getSettings().speed)
-        self.comm.send("set_zoom %.2f" % self.drawer.getSettings().zoom)
-        self.comm.send("set_program %s" % self.drawer.NAME)
-        self.comm.send("set_palette %d" % self.drawer.getSettings().palette.getIndex())
+        settings = {"msg": "set_settings",
+                    "speed": "%.2f" % self.drawer.getSettings().speed,
+                    "colorCycling": "%.2f" % self.drawer.getSettings().colorCycling,
+                    "zoom": "%.2f" % self.drawer.getSettings().zoom,
+                    "custom": "%.2f" % self.drawer.getSettings().custom,
+                    "palette": self.drawer.getSettings().palette.getIndex()
+                    }
+        self.comm.send(str(settings).replace("'","\""))
         if DEBUG_LEVEL >= 1:
             print "Done sending settings"
 
-    def sendPalette(self):
-        self.comm.send("set_palette %d" % self.drawer.getSettings().palette.getIndex())
-        if DEBUG_LEVEL >= 1:  print "Done sending palette"
+#    def sendPalette(self):
+#        msg = {"set_palette": self.drawer.getSettings().palette.getIndex()}
+#        self.comm.send(str(msg).replace("'", "\""))
+#        if DEBUG_LEVEL >= 1:  print "Done sending palette"
 
 
 if __name__ == "__main__":

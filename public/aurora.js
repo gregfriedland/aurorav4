@@ -1,7 +1,7 @@
 $(document).ready(function() {
   console.log('init');
 
-  /////////////// Image loading //////////////////
+  /////////////// AJAX loop calls //////////////////
   function updateImage() {
     $.ajax({
       type: "GET",
@@ -15,6 +15,21 @@ $(document).ready(function() {
         }
       }});
     setTimeout(updateImage, 100);
+  }
+
+  function updateSettings() {
+    $.ajax({
+    type: "GET",
+    url:'/getSettings?random='+new Date().getTime(),
+    timeout: 100,
+    success: function(data) {
+      $('#speedslider').val(data.speed*100).slider('refresh');;
+      $('#customslider').val(data.custom*100).slider('refresh');;
+      $('#zoomslider').val(data.zoom*100).slider('refresh');;
+      $('#colorslider').val(data.colorCycling*100).slider('refresh');;
+      $('#paletteslider').val(data.palette).slider('refresh');;
+    }});
+    setTimeout(updateSettings, 1000);
   }
   
   
@@ -90,4 +105,5 @@ $(document).ready(function() {
   }
   
   updateImage();
+  updateSettings();
 });

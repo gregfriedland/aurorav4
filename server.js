@@ -6,13 +6,20 @@ var md5 = require('MD5');
 var zmq = require('zmq');
 
 
+var settings = {};
 var socket = zmq.socket('pair')
 socket.on('message', function(msg) {
-  console.log("AuroraServer received msg from AuroraViz:", msg.toString());
+  console.log("Received msg from AuroraViz:" + msg.toString());
+  var data = JSON.parse(msg);
+  if (data.msg == "set_settings") {
+    settings = data;
+  } else {
+    console.log("  Ignoring");
+  }
 });
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
-socket.send('AuroraServer started');
+socket.send('randomize_params');
 
 var app = express();
 //app.use(express.logger());
@@ -34,6 +41,13 @@ app.post('/cmd', function(req, res) {
 
   res.contentType('application/json');
   res.send({data: "Success"});
+});
+
+app.get('/getSettings', function(req, res) {
+  console.log("AuroraServer received request to get settings from AuroraClient");
+  
+  res.contentType('application/json');
+  res.send(settings);
 });
 
 app.get('/image', function(req, res) {
@@ -60,8 +74,6 @@ console.log('Express started on port 8080');
 
 process.on('SIGINT', function() {
   server.close();
-  // calling .shutdown allows your process to exit normally
-  toobusy.shutdown();
   process.exit();
 });
 

@@ -15,7 +15,7 @@ STATUS_OUTPUT_TIME = 5.0 # how often in micros to output the effective FPS
 #IS_TOUCHING_TIMEOUT = 100 // # of milliseconds before a touch expires
 #BT_SEND_SETTINGS_DELAY = 3000000 // how long to wait in microseconds before sending the BT settings
 
-NUM_PALETTES = 201  # how many palettes exist in the palette array
+NUM_PALETTES = 200  # how many palettes exist in the palette array
 PALETTE_SIZE = 1024 # the number of colors to put in each palette
 #MIN_SATURATION = 0 # min saturation to use for base colors
 PALETTE_DURATION = 120.0 # how often to change the palette

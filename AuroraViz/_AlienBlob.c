@@ -13,7 +13,6 @@ static char module_docstring[] = "This module provides an interface for calculat
 static char alienblob_docstring[] = "Calculate AlienBlob values.";
 static double sineTable[360];
 
-//static float pnoise_harmonics(float x, float y, float z, int octaves, float decay);
 static void init_noise(void);
 static float noise(float x, float y, float z, int octaves, float decay);
 static void alienblob(int width, int height, int numColors, double zoff, int perlinOctaves,

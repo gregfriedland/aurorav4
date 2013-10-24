@@ -10,6 +10,8 @@ class Comm(object):
 
         self.poller = zmq.Poller()
         self.poller.register(self.socket, zmq.POLLIN)
+        print "Started ZMQ connection to AuroraServer on port " + str(SERVER_PORT)
+        time.sleep(0.2)
     
         #print "Waiting for AuroraServer to start..."
         #msg = self.socket.recv()
