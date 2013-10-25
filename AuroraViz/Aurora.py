@@ -17,6 +17,7 @@ from AuroraViz.AlienBlob import AlienBlob
 class AuroraViz(object):
     cmdNumArgs = {
         "nop": 0,
+        "get_settings": 0,
         "set_speed": 1,
         "set_colorcycling": 1,
         "set_zoom": 1,
@@ -190,6 +191,9 @@ class AuroraViz(object):
                 settings.zoom = random.random()
                 settings.palette.load(random.randint(0,NUM_PALETTES-1))
                 self.drawer.reset()
+                self.sendSettings()
+
+            elif cmd == "get_settings":
                 self.sendSettings()
 
             else:

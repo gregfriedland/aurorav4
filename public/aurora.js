@@ -21,16 +21,26 @@ $(document).ready(function() {
     $.ajax({
     type: "GET",
     url:'/getSettings?random='+new Date().getTime(),
-    timeout: 100,
+    timeout: 500,
     success: function(data) {
-      $('#speedslider').val(data.speed*100).slider('refresh');;
-      $('#customslider').val(data.custom*100).slider('refresh');;
-      $('#zoomslider').val(data.zoom*100).slider('refresh');;
-      $('#colorslider').val(data.colorCycling*100).slider('refresh');;
-      $('#paletteslider').val(data.palette).slider('refresh');;
+      // we need to unbind the slider events before we change the values
+      // otherwise setting the values here will trigger sending of settings to the server
+      unbindSliderEvents();
+
+      $('#speedslider').val(data.speed*100).slider('refresh');
+      $('#customslider').val(data.custom*100).slider('refresh');
+      $('#zoomslider').val(data.zoom*100).slider('refresh');
+      $('#colorslider').val(data.colorCycling*100).slider('refresh');
+      $('#paletteslider').val(data.palette).slider('refresh');
+      
+      // then rebind
+      bindSliderEvents();
     }});
     setTimeout(updateSettings, 1000);
   }
+  
+  updateImage();
+  updateSettings();
   
   
   /////////////// UI handling //////////////////
@@ -51,30 +61,42 @@ $(document).ready(function() {
     $.ajax({ type: "POST", url: "/cmd", data: { request: "randomize_params" } });
   });
 
-  $('#speedslider').bind("change", function(event, ui) {
-    var val = $('#speedslider').slider().val() / 100.0;
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_speed " + val } });
-  });
+  function bindSliderEvents() {
+    $('#speedslider').bind("change", function(event, ui) {
+      var val = $('#speedslider').slider().val() / 100.0;
+      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_speed " + val } });
+    });
+    
+    $('#colorslider').bind("change", function(event, ui) {
+      var val = $('#colorslider').slider().val() / 100.0;
+      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_colorcycling " + val } });
+    });
+    
+    $('#zoomslider').bind("change", function(event, ui) {
+      var val = $('#zoomslider').slider().val() / 100.0;
+      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_zoom " + val } });
+    });
+    
+    $('#customslider').bind("change", function(event, ui) {
+      var val = $('#customslider').slider().val() / 100.0;
+      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_custom " + val } });
+    });
+    
+    $('#paletteslider').on('slidestop', function( event ) {
+      var val = $('#paletteslider').slider().val();
+      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_palette " + val } });
+    });
+  }
   
-  $('#colorslider').bind("change", function(event, ui) {
-    var val = $('#colorslider').slider().val() / 100.0;
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_colorcycling " + val } });
-  });
-  
-  $('#zoomslider').bind("change", function(event, ui) {
-    var val = $('#zoomslider').slider().val() / 100.0;
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_zoom " + val } });
-  });
-  
-  $('#customslider').bind("change", function(event, ui) {
-    var val = $('#customslider').slider().val() / 100.0;
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_custom " + val } });
-  });
-  
-  $('#paletteslider').on('slidestop', function( event ) {
-    var val = $('#paletteslider').slider().val();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_palette " + val } });
-  });
+  function unbindSliderEvents() {
+    $('#speedslider').unbind("change");
+    $('#colorslider').unbind("change");
+    $('#zoomslider').unbind("change");
+    $('#customslider').unbind("change");
+    $('#paletteslider').unbind("slidestop");
+  }
+
+  bindSliderEvents();
 
 
   /////////////// Accelerometer handling //////////////////
@@ -104,6 +126,4 @@ $(document).ready(function() {
     var info = eventData.interval;
   }
   
-  updateImage();
-  updateSettings();
 });

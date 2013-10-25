@@ -6,7 +6,7 @@ var md5 = require('MD5');
 var zmq = require('zmq');
 
 
-var settings = {};
+var settings;
 var socket = zmq.socket('pair')
 socket.on('message', function(msg) {
   console.log("Received msg from AuroraViz:" + msg.toString());
@@ -20,6 +20,15 @@ socket.on('message', function(msg) {
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
 socket.send('randomize_params');
+
+function sendSettings(req, res) {
+  if (settings != null) {
+    res.contentType('application/json');
+    res.send(settings);
+  } else {
+    setTimeout(function() { sendSettings(req, res); }, 100);
+  }
+}
 
 var app = express();
 //app.use(express.logger());
@@ -36,7 +45,7 @@ app.get('/', function(req, res) {
 app.post('/cmd', function(req, res) {
   var cmd_str = req.body.request;
   console.log("AuroraServer received msg from AuroraClient: " + cmd_str);
-  console.log("Sending msg from AuroraServer to AuroraViz: " + cmd_str + "; result: " + res);
+  console.log("Sending msg from AuroraServer to AuroraViz: " + cmd_str);
   socket.send(cmd_str);
 
   res.contentType('application/json');
@@ -45,9 +54,10 @@ app.post('/cmd', function(req, res) {
 
 app.get('/getSettings', function(req, res) {
   console.log("AuroraServer received request to get settings from AuroraClient");
-  
-  res.contentType('application/json');
-  res.send(settings);
+  settings = null;
+  socket.send("get_settings");
+  setTimeout(function() { sendSettings(req, res); }, 100);
+  console.log("Waiting for AuroraViz to send settings: " + res);
 });
 
 app.get('/image', function(req, res) {
