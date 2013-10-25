@@ -25,6 +25,6 @@ class AlienBlob(Drawer):
     def draw(self):
         super(AlienBlob, self).draw()
 
-        alienblob(self.matrix.width, self.matrix.height, self.getNumColors(), self.pos, int(self.settings["custom"] *
-                  AlienBlob.MAX_DETAIL), AlienBlob.DECAY, self.settings["zoom"], self._indices)
+        detail = max(1, int(float(self.settings["custom"]) * AlienBlob.MAX_DETAIL))
+        alienblob(self.matrix.width, self.matrix.height, self.getNumColors(), self.pos, detail, AlienBlob.DECAY, float(self.settings["zoom"]), self._indices)
         self.setColorsByIndex(self._indices)

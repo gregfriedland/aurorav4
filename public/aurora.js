@@ -17,7 +17,7 @@ $(document).ready(function() {
     setTimeout(updateImage, 100);
   }
 
-  function updateSettings() {
+  function getSettings() {
     $.ajax({
     type: "GET",
     url:'/getSettings?random='+new Date().getTime(),
@@ -36,56 +36,47 @@ $(document).ready(function() {
       // then rebind
       bindSliderEvents();
     }});
-    setTimeout(updateSettings, 1000);
+    setTimeout(getSettings, 1000);
   }
   
   updateImage();
-  updateSettings();
+  getSettings();
   
   
   /////////////// UI handling //////////////////
+  function sendSettings() {
+    var speed = $('#speedslider').slider().val() / 100.0;
+    var colorCycling = $('#colorslider').slider().val() / 100.0;
+    var zoom = $('#zoomslider').slider().val() / 100.0;
+    var custom = $('#customslider').slider().val() / 100.0;
+    var palette = $('#paletteslider').slider().val();
+    var settings = {cmd:"set_settings", speed:speed, colorCycling:colorCycling, zoom:zoom, custom:custom, palette:palette};
+    $.ajax({ type: "POST", url: "/cmd", data: { request: JSON.stringify(settings) } });
+  }
+  
   $('#bzr_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program Bzr" } });
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'Bzr'}" } });
   });
   
   $('#alienblob_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "set_program AlienBlob" } })
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'AlienBlob'}" } })
       .done(function( msg ) { //alert( "Request received: " + msg.data );
     });
   });
 
   $('#randomize_params_btn').click(function(event) {
     event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "randomize_params" } });
+    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'randomize_settings'}" } });
   });
 
   function bindSliderEvents() {
-    $('#speedslider').bind("change", function(event, ui) {
-      var val = $('#speedslider').slider().val() / 100.0;
-      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_speed " + val } });
-    });
-    
-    $('#colorslider').bind("change", function(event, ui) {
-      var val = $('#colorslider').slider().val() / 100.0;
-      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_colorcycling " + val } });
-    });
-    
-    $('#zoomslider').bind("change", function(event, ui) {
-      var val = $('#zoomslider').slider().val() / 100.0;
-      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_zoom " + val } });
-    });
-    
-    $('#customslider').bind("change", function(event, ui) {
-      var val = $('#customslider').slider().val() / 100.0;
-      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_custom " + val } });
-    });
-    
-    $('#paletteslider').on('slidestop', function( event ) {
-      var val = $('#paletteslider').slider().val();
-      $.ajax({ type: "POST", url: "/cmd", data: { request: "set_palette " + val } });
-    });
+    $('#speedslider').bind("change", function(event, ui) { sendSettings() });
+    $('#colorslider').bind("change", function(event, ui) { sendSettings() });
+    $('#zoomslider').bind("change", function(event, ui) { sendSettings() });
+    $('#customslider').bind("change", function(event, ui) { sendSettings() });
+    $('#paletteslider').bind("slidestop", function(event, ui) { sendSettings() });
   }
   
   function unbindSliderEvents() {

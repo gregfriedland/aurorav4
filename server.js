@@ -19,7 +19,7 @@ socket.on('message', function(msg) {
 });
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
-socket.send('randomize_params');
+socket.send('randomize_settings');
 
 function sendSettings(req, res) {
   if (settings != null) {
@@ -54,7 +54,7 @@ app.post('/cmd', function(req, res) {
 
 app.get('/getSettings', function(req, res) {
   settings = null;
-  socket.send("get_settings");
+  socket.send("{'cmd':'get_settings'}");
   setTimeout(function() { sendSettings(req, res); }, 100);
   console.log("Received request to get settings from AuroraClient; waiting for AuroraViz to send settings");
 });
