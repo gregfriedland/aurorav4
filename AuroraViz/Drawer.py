@@ -3,10 +3,6 @@
 from AuroraViz.Config import PALETTE_SIZE
 import numpy as np
 
-class GlobalSettings(object):
-    text = ""
-
-
 class DrawerSettings(object):
     def __init__(self, speed, colorCycling, zoom, custom, palette, speedMultiplier):
         self.speed = speed
@@ -33,14 +29,13 @@ class Drawer(object):
         colorCyclingMultiplier = self.getNumColors()/40
         self.colorIndex += colorCycling * colorCyclingMultiplier
 
-    def __init__(self, matrix, settings, globalSettings):
+    def __init__(self, matrix, settings):
         self.pos = 0.0
         self.colorIndex = 0
         self.matrix = matrix
         self.width = matrix.width
         self.height = matrix.height
         self.settings = settings
-        self.globalSettings = globalSettings
         self._dataBuf = np.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
     
     def setColorsByIndex(self, indices):

@@ -53,11 +53,10 @@ app.post('/cmd', function(req, res) {
 });
 
 app.get('/getSettings', function(req, res) {
-  console.log("AuroraServer received request to get settings from AuroraClient");
   settings = null;
   socket.send("get_settings");
   setTimeout(function() { sendSettings(req, res); }, 100);
-  console.log("Waiting for AuroraViz to send settings: " + res);
+  console.log("Received request to get settings from AuroraClient; waiting for AuroraViz to send settings");
 });
 
 app.get('/image', function(req, res) {

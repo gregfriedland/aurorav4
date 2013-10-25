@@ -4,14 +4,10 @@
 import sys, time, random, numpy, os
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
 from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL
-from AuroraViz.Drawer import Drawer, GlobalSettings, DrawerSettings
+from AuroraViz.Drawer import Drawer, DrawerSettings
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Comm import Comm
-
-import pyximport; pyximport.install(setup_args={"include_dirs":numpy.get_include()})
-from AuroraViz.Bzr import Bzr
-from AuroraViz.AlienBlob import AlienBlob
 
 
 class AuroraViz(object):
@@ -29,8 +25,8 @@ class AuroraViz(object):
         "set_palette": 1,
         "set_position": 1,
         "set_colorindex": 1,
-        "set_touch": 3,
-        "set_text": 3,
+        #"set_touch": 3,
+        #"set_text": 3,
         "randomize_params":0,
     }
         
@@ -41,9 +37,7 @@ class AuroraViz(object):
     
         self.comm = Comm()
     
-        self.settings = self.createDefaultDrawerSettings(palette)
-        self.globalSettings = GlobalSettings()
-        self.changeDrawer(START_DRAWER) # pointer to the current drawer
+        self.drawer = self.getNewDrawer(START_DRAWER, palette)
         self.sendSettings()
     
         self.lastPaletteChgTime = time.time()
@@ -56,35 +50,17 @@ class AuroraViz(object):
 
 
     # change the drawer
-    def changeDrawer(self, drawerType):
-        if drawerType == Bzr.NAME:
-            self.drawer = Bzr(self.matrix, self.settings[Bzr.NAME], self.globalSettings)
-        elif drawerType == AlienBlob.NAME:
-            self.drawer = AlienBlob(self.matrix, self.settings[AlienBlob.NAME], self.globalSettings)
-        else:
-            print "Unknown drawer type: " + drawerType
-
-        self.drawer.setup()
+    def getNewDrawer(self, drawerType, palette):
+        try:
+            cls = getattr(__import__(drawerType), drawerType)
+            drawer = cls(self.matrix, cls.getDefaultSettings(palette))
+        except Exception, e:
+            print "Error instantiating class of type:" + str(drawerType)
+            return None
         
-        self.drawer.setAllByRGB(0,0,0)
-        self.matrix.update()
-
-    # Initialize drawer settings that look good from the start
-    def createDefaultDrawerSettings(self, palette):
-        # globalSettings.text = startingText
-
-        # FIX move these settings to within the class
-        settings = {}
-        settings[Bzr.NAME] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, Bzr.SPEED_MULTIPLIER)
-        settings[AlienBlob.NAME] = DrawerSettings(0.6, 0, 0.1, 1, palette, AlienBlob.SPEED_MULTIPLIER)
-    #    settings[DRAWER_TEXT] = DrawerSettings(1.0,0.05,1,1, palette, 1)
-    #    settings[DRAWER_TEST] = DrawerSettings(0.8, 0.1, 0.63, 1, palette, 1)
-    #    settings[DRAWER_PAINT] = DrawerSettings(0,0,0,0, palette, PAINT_SPEED_MULTIPLIER)
-    #    settings[DRAWER_PHAGE] = DrawerSettings(0.5,0,0,0, palette, PHAGE_SPEED_MULTIPLIER)
-    #    settings[DRAWER_OFF] = DrawerSettings(0,0,0,0, palette, 1)
-    #    settings[DRAWER_EQUALIZER] = DrawerSettings(0,0,0,0, palette, 1)
-    #    settings[DRAWER_BEATBALLS] = DrawerSettings(0,0,0,0, palette, 1)
-        return settings
+        drawer.setAllByRGB(0,0,0)
+        drawer.setup()
+        return drawer
 
 
     def loop(self):
@@ -106,7 +82,6 @@ class AuroraViz(object):
             # change the palette every so often
             if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
                 auroraViz.drawer.getSettings().palette.load(random.randint(0,NUM_PALETTES-1))
-                #auroraViz.sendPalette()
                 auroraViz.sendSettings()
 
                 self.lastPaletteChgTime = newTime
@@ -128,14 +103,13 @@ class AuroraViz(object):
         
         try:
             # perform the command specific actions
-            if cmd == "set_text":
-                self.globalSettings.text = args[1]
-                if DEBUG_LEVEL >= 2: print "Set text: %s" % args[1]
-                
-                if self.drawer.getName() == "Text":
-                    self.drawer.reset()
-            
-            elif cmd == "nop":
+#            if cmd == "set_text":
+#                if DEBUG_LEVEL >= 2: print "Set text: %s" % args[1]
+#                
+#                if self.drawer.getName() == "Text":
+#                    self.drawer.reset()
+
+            if cmd == "nop":
                 if DEBUG_LEVEL >= 2: print "Nop"
             
             elif cmd == "reset":
@@ -213,11 +187,6 @@ class AuroraViz(object):
         self.comm.send(str(settings).replace("'","\""))
         if DEBUG_LEVEL >= 1:
             print "Done sending settings"
-
-#    def sendPalette(self):
-#        msg = {"set_palette": self.drawer.getSettings().palette.getIndex()}
-#        self.comm.send(str(msg).replace("'", "\""))
-#        if DEBUG_LEVEL >= 1:  print "Done sending palette"
 
 
 if __name__ == "__main__":

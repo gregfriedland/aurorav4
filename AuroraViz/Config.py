@@ -25,3 +25,5 @@ PALETTE_DURATION = 120.0 # how often to change the palette
 
 SERVER_PORT = 4242
 COMM_LISTEN_TIMEOUT_MS = 0
+
+DRAWERS = ["Bzr", "AlienBlob"]

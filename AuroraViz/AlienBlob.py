@@ -1,4 +1,4 @@
-from AuroraViz.Drawer import Drawer
+from AuroraViz.Drawer import Drawer, DrawerSettings
 from AuroraViz.Config import DEBUG_LEVEL
 
 from _AlienBlob import alienblob
@@ -11,8 +11,12 @@ class AlienBlob(Drawer):
     MAX_DETAIL = 7
     DECAY = 0.5
     
-    def __init__(self, matrix, settings, globalSettings):
-        super(AlienBlob, self).__init__(matrix, settings, globalSettings)
+    @classmethod
+    def getDefaultSettings(cls, palette):
+        return DrawerSettings(0.6, 0, 0.1, 1, palette, AlienBlob.SPEED_MULTIPLIER)
+    
+    def __init__(self, matrix, settings):
+        super(AlienBlob, self).__init__(matrix, settings)
         self._indices = np.zeros((matrix.width, matrix.height), dtype=np.int32)
 
     def setup(self):

@@ -1,4 +1,4 @@
-from AuroraViz.Drawer import Drawer
+from AuroraViz.Drawer import Drawer, DrawerSettings
 from AuroraViz._Bzr import bzr
 import numpy as np
 import random, math
@@ -8,8 +8,12 @@ class Bzr(Drawer):
     SPEED_MULTIPLIER = 100
     NAME = "Bzr"
     
-    def __init__(self, matrix, settings, globalSettings):
-        super(Bzr, self).__init__(matrix, settings, globalSettings)
+    @classmethod
+    def getDefaultSettings(cls, palette):
+        return DrawerSettings(0.8, 0.1, 0.63, 1, palette, Bzr.SPEED_MULTIPLIER)
+    
+    def __init__(self, matrix, settings):
+        super(Bzr, self).__init__(matrix, settings)
         self.width2 = matrix.width*2
         self.height2 = matrix.height*2
     
