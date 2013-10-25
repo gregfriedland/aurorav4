@@ -79,7 +79,7 @@ static void alienblob(int width, int height, int numColors, double zoff, int per
                double perlinDecay, double zoom, int *indices) {
   double incr = 0.3125;
   double noiseMult = 7;
-  double multiplier = (2-zoom*2) + 0.02;
+  double multiplier = (1-zoom) + 0.02;
 
   double yy = 0;
   for (int y = 0; y < height; y++) {

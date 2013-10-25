@@ -3,14 +3,14 @@
 from AuroraViz.Config import PALETTE_SIZE
 import numpy as np
 
-class DrawerSettings(object):
-    def __init__(self, speed, colorCycling, zoom, custom, palette, speedMultiplier):
-        self.speed = speed
-        self.colorCycling = colorCycling
-        self.zoom = zoom
-        self.custom = custom
-        self.palette = palette
-        self.speedMultiplier = speedMultiplier
+#class DrawerSettings(object):
+#    def __init__(self, speed, colorCycling, zoom, custom, palette, speedMultiplier):
+#        self.speed = speed
+#        self.colorCycling = colorCycling
+#        self.zoom = zoom
+#        self.custom = custom
+#        self.palette = palette
+#        self.speedMultiplier = speedMultiplier
 
 class Drawer(object):
     NAME = "Unknown"
@@ -22,20 +22,20 @@ class Drawer(object):
     def getSettings(self): return self.settings
 
     def draw(self):
-        speed = self.settings.speed
-        colorCycling = self.settings.colorCycling
+        speed = self.settings["speed"]
+        colorCycling = self.settings["colorCycling"]
       
-        self.pos += speed * self.settings.speedMultiplier
+        self.pos += speed * self.SPEED_MULTIPLIER
         colorCyclingMultiplier = self.getNumColors()/40
         self.colorIndex += colorCycling * colorCyclingMultiplier
 
-    def __init__(self, matrix, settings):
+    def __init__(self, matrix, palette):
         self.pos = 0.0
         self.colorIndex = 0
         self.matrix = matrix
         self.width = matrix.width
         self.height = matrix.height
-        self.settings = settings
+        self.palette = palette
         self._dataBuf = np.zeros((self.width, self.height, 3), dtype=np.uint8) # preallocated buffer for pixel data
     
     def setColorsByIndex(self, indices):
@@ -44,7 +44,7 @@ class Drawer(object):
         numColors = self.getNumColors()
         indices = np.mod(indices + (int(self.colorIndex) + 2*numColors), numColors)
 
-        palette = self.settings.palette
+        palette = self.palette
         rgbs = palette.rgb.take(indices.ravel(), axis=0)
         rgbs = rgbs.reshape((self.width, self.height, 3))
         self.setColorsByRGB(rgbs.astype(np.uint8))

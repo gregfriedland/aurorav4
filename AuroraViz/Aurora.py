@@ -4,7 +4,7 @@
 import sys, time, random, numpy, os
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
 from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL
-from AuroraViz.Drawer import Drawer, DrawerSettings
+from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Comm import Comm
@@ -53,9 +53,12 @@ class AuroraViz(object):
     def getNewDrawer(self, drawerType, palette):
         try:
             cls = getattr(__import__(drawerType), drawerType)
-            drawer = cls(self.matrix, cls.getDefaultSettings(palette))
+            drawer = cls(self.matrix, palette)
         except Exception, e:
             print "Error instantiating class of type:" + str(drawerType)
+            import traceback
+            traceback.print_exc()
+            
             return None
         
         drawer.setAllByRGB(0,0,0)
@@ -118,27 +121,27 @@ class AuroraViz(object):
             
             elif cmd == "set_speed":
                 print "Set speed: %s" % args[1]
-                self.drawer.getSettings().speed = float(args[1])
+                self.drawer.getSettings()["speed"] = float(args[1])
             
             elif cmd == "set_colorcycling":
                 print "Set colorcycling: %s" % args[1]
-                self.drawer.getSettings().colorCycling = float(args[1])
+                self.drawer.getSettings()["colorCycling"] = float(args[1])
             
             elif cmd == "set_zoom":
                 print "Set zoom: %s" % args[1]
-                self.drawer.getSettings().zoom = float(args[1])
+                self.drawer.getSettings()["zoom"] = float(args[1])
             
             elif cmd == "set_custom":
                 print "Set custom: %s" % args[1]
-                self.drawer.getSettings().custom = float(args[1])
+                self.drawer.getSettings()["custom"] = float(args[1])
             
             elif cmd == "set_program":
                 print "Set program: %s" % args[1]
-                self.changeDrawer(args[1])
+                self.drawer = self.getNewDrawer(args[1], self.drawer.palette)
 
             elif cmd == "set_palette":
                 print "Set palette: %s" % args[1]
-                self.drawer.getSettings().palette.load(int(args[1]) % NUM_PALETTES)
+                self.drawer.palette.load(int(args[1]) % NUM_PALETTES)
                 self.lastPaletteChgTime = time.time()
             
             elif cmd == "set_position":
@@ -149,9 +152,9 @@ class AuroraViz(object):
                 print "Set color index: %s" % args[1]
                 self.drawer.colorIndex = int(args[1])
             
-            elif cmd == "set_touch":
-                print "Touch: %s" % (" ".join(args[1:]))
-                self.drawer.getSettings().setTouch(int(args[1]), float(args[2]), float(args[3]))
+#            elif cmd == "set_touch":
+#                print "Touch: %s" % (" ".join(args[1:]))
+#                self.drawer.getSettings().setTouch(int(args[1]), float(args[2]), float(args[3]))
 
             elif cmd == "set_accel":
                 print "Acceleration: %s" % (" ".join(args[1:]))
@@ -160,10 +163,10 @@ class AuroraViz(object):
             elif cmd == "randomize_params":
                 print "Randomizing params"
                 settings = self.drawer.getSettings()
-                settings.speed = random.random()
-                settings.colorCycling = random.random()
-                settings.zoom = random.random()
-                settings.palette.load(random.randint(0,NUM_PALETTES-1))
+                settings["speed"] = random.random()
+                settings["colorCycling"] = random.random()
+                settings["zoom"] = random.random()
+                self.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
                 self.drawer.reset()
                 self.sendSettings()
 
@@ -177,13 +180,14 @@ class AuroraViz(object):
 
     # send the current settings values back to the controller
     def sendSettings(self):
-        settings = {"msg": "set_settings",
-                    "speed": "%.2f" % self.drawer.getSettings().speed,
-                    "colorCycling": "%.2f" % self.drawer.getSettings().colorCycling,
-                    "zoom": "%.2f" % self.drawer.getSettings().zoom,
-                    "custom": "%.2f" % self.drawer.getSettings().custom,
-                    "palette": self.drawer.getSettings().palette.getIndex()
-                    }
+        settings = {"msg": "set_settings", "palette":self.drawer.palette.getIndex()}
+        settings.update([(field, "%.2f"%val) for field, val in self.drawer.getSettings().items()])
+#                    "speed": "%.2f" % self.drawer.getSettings().speed,
+#                    "colorCycling": "%.2f" % self.drawer.getSettings().colorCycling,
+#                    "zoom": "%.2f" % self.drawer.getSettings().zoom,
+#                    "custom": "%.2f" % self.drawer.getSettings().custom,
+#                    "palette":
+#                    }
         self.comm.send(str(settings).replace("'","\""))
         if DEBUG_LEVEL >= 1:
             print "Done sending settings"
