@@ -1,5 +1,5 @@
 from AuroraViz.Drawer import Drawer
-from AuroraViz.Config import DEBUG_LEVEL
+from AuroraViz.Config import DEBUG_LEVEL, NUM_PALETTES
 
 from _AlienBlob import alienblob
 import numpy as np
@@ -13,8 +13,16 @@ class AlienBlob(Drawer):
     
     def __init__(self, matrix, palette):
         super(AlienBlob, self).__init__(matrix, palette)
-        self.settings = {"speed": 0.6, "colorCycling":0, "zoom": 0.1, "custom": 0.5}
+        self.settings = {"speed": 60, "colorCycling":0, "zoom": 10, "custom": 50}
         self._indices = np.zeros((matrix.width, matrix.height), dtype=np.int32)
+
+    def getSettingsRanges(self):
+        return {"palette":[1,NUM_PALETTES], "speed":[0,100], "colorCycling":[0,100], "zoom":[0,100], "detail":[1,MAX_DETAIL]}
+
+    def getSettings(self):
+        settings = self.settings.copy()
+        settings["palette"] = self.palette.getIndex()
+        return settings
 
     def setup(self):
         self.pos = random.random()
@@ -25,6 +33,6 @@ class AlienBlob(Drawer):
     def draw(self):
         super(AlienBlob, self).draw()
 
-        detail = max(1, int(float(self.settings["custom"]) * AlienBlob.MAX_DETAIL))
-        alienblob(self.matrix.width, self.matrix.height, self.getNumColors(), self.pos, detail, AlienBlob.DECAY, float(self.settings["zoom"]), self._indices)
+        detail = int(self.settings["detail"])
+        alienblob(self.matrix.width, self.matrix.height, self.getNumColors(), self.pos, detail, AlienBlob.DECAY, float(self.settings["zoom"])/100.0, self._indices)
         self.setColorsByIndex(self._indices)

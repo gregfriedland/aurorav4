@@ -1,5 +1,6 @@
 from AuroraViz.Drawer import Drawer
 from AuroraViz._Bzr import bzr
+from AuroraViz.Config import NUM_PALETTES
 import numpy as np
 import random, math
 
@@ -10,7 +11,7 @@ class Bzr(Drawer):
 
     def __init__(self, matrix, palette):
         super(Bzr, self).__init__(matrix, palette)
-        self.settings = {"speed":0.8, "colorCycling":0.1, "zoom": 0.63, "custom":1}
+        self.settings = {"speed":80, "colorCycling":10, "zoom": 63}
         self.width2 = matrix.width*2
         self.height2 = matrix.height*2
     
@@ -21,6 +22,14 @@ class Bzr(Drawer):
         self.b = np.zeros(self.size, dtype=np.double)
         self.c = np.zeros(self.size, dtype=np.double)
         self._indices = np.zeros((self.width, self.height), dtype=np.int32)
+    
+    def getSettingsRanges(self):
+        return {"palette":[1,NUM_PALETTES], "speed":[0,100], "colorCycling":[0,100], "zoom":[0,100]}
+    
+    def getSettings(self):
+        settings = self.settings.copy()
+        settings["palette"] = self.palette.getIndex()
+        return settings
     
     def setup(self):
         self.p = 0
@@ -62,7 +71,7 @@ class Bzr(Drawer):
         # now interpolate between the q and p states so we can slow things down
         # the zoom should range from (0.1 to 1) * factor
         # to use no zoom, set settings.zoom = (32 / 48 - 0.1) / 0.9 ~= 0.63
-        zoom = (float(self.settings["zoom"]) * 0.9 + 0.1) * self.width2 / self.width
+        zoom = (float(self.settings["zoom"]) * 0.9 + 10) * self.width2 / self.width
 
         bzr(self.width, self.height, self.getNumColors(), self.width2, self.height2, self.state, numStates, self.p, self.q, zoom, self.a, self.b, self.c, self._indices)
         self.setColorsByIndex(self._indices)

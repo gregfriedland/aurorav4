@@ -1,9 +1,8 @@
 $(document).ready(function() {
-  var programs = [];
-
+  var settings;
   console.log('init');
 
-  /////////////// AJAX loop calls //////////////////
+  /////////////// Recurring call to update the image showing the display //////////////////
   function updateImage() {
     $.ajax({
       type: "GET",
@@ -19,96 +18,122 @@ $(document).ready(function() {
     setTimeout(updateImage, 100);
   }
 
+
+  /////////////// Get the program options and create the UI //////////////////
+  function createUI() {
+    $.ajax({
+    type: "GET",
+    url:'/getCmd?random='+new Date().getTime(),
+    timeout: 500,
+    data: {cmd:"get_programs"},
+    success: function(data) {
+      //console.log("Received from get_programs request: " + JSON.stringify(data));
+      createProgramsUI(data.programs);
+      delete data["programs"];
+      delete data["cmd"];
+      settings = Object.keys(data);
+      createSettingsUI(data);
+      getSettings();
+    }});
+  }
+  
+
+  /////////////// Create the UI of the programs buttons //////////////////
+  function createProgramsUI(newPrograms) {
+    programs = newPrograms;
+    var html = "";
+    for (var i=0; i<programs.length; ++i) {
+      html = html + '<div class="ui-block-a"><button id="' + programs[i] + '" type="submit" data-theme="a">' + programs[i] + '</button></div>';
+    }
+    $("#programs").html(html);
+    $("#programs").trigger("create");
+    
+    // and update the click bindings
+    for (var i=0; i<programs.length; ++i) {
+      $('#'+programs[i]).on('click', {prog:programs[i]}, function(event) {
+        event.preventDefault();
+        $.ajax({ type: "POST", url: "/sendCmd", data: {cmd:"set_program", arg:event.data.prog}});
+      });
+    }
+  }
+  
+  
+  /////////////// Create the UI of the settings sliders //////////////////
+  function createSettingsUI(settingsRanges) {
+    var html = "<li data-role='fieldcontain'> <button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></li>";
+    //console.log("Settings ranges: " + Object.keys(settingsRanges));
+    var settings = Object.keys(settingsRanges);
+    for (var i=0; i<settings.length; ++i) {
+      var setting = settings[i];
+      //console.log("Settings range for " + setting + ": " + settingsRanges[setting]);
+      var min = settingsRanges[setting][0];
+      var max = settingsRanges[setting][1];
+      html += "<li data-role='fieldcontain'><label for='"+setting+"slider'>"+setting+"</label>";
+      html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'></li>";
+    }
+    $("#settings").html(html);
+    $("#settings").trigger("create");
+    
+    bindSettingsEvents();
+  }
+  
+  
+  /////////////// Recurring call to retrieve the settings //////////////////
+  // FIX: we don't need to unbind unless the values change
   function getSettings() {
     $.ajax({
     type: "GET",
-    url:'/getSettings?random='+new Date().getTime(),
+    url:'/getCmd?random='+new Date().getTime(),
     timeout: 500,
+    data: {cmd:"get_settings"},
     success: function(data) {
       // we need to unbind the slider events before we change the values
       // otherwise setting the values here will trigger sending of settings to the server
-      unbindSliderEvents();
+      unbindSettingsEvents();
 
-      if (data.programs != programs) {
-        // the availabe programs have changed so update the buttons
-        programs = data.programs;
-        var html = "";
-        for (var i=0; i<programs.length; ++i) {
-          html = html + '<div class="ui-block-a"><button id="' + programs[i] + '" type="submit" data-theme="a">' + programs[i] + '</button></div>';
-        }
-        $("#programs").html(html);
-        $("#programs").trigger("create");
-        
-        // and update the click bindings
-        for (var i=0; i<programs.length; ++i) {
-          $('#'+programs[i]).on('click', {prog:programs[i]}, function(event) {
-            event.preventDefault();
-            $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'"+event.data.prog+"'}" } });
-          });
-        }
+      for (var i=0; i<settings.length; ++i) {
+        var setting = settings[i];
+        $('#'+setting+'slider').val(data[setting]).slider('refresh');
       }
-
-      $('#speedslider').val(data.speed*100).slider('refresh');
-      $('#customslider').val(data.custom*100).slider('refresh');
-      $('#zoomslider').val(data.zoom*100).slider('refresh');
-      $('#colorslider').val(data.colorCycling*100).slider('refresh');
-      $('#paletteslider').val(data.palette).slider('refresh');
       
       // then rebind
-      bindSliderEvents();
+      bindSettingsEvents();
     }});
     setTimeout(getSettings, 1000);
   }
   
-  updateImage();
-  getSettings();
   
-  
-  /////////////// UI handling //////////////////
+  /////////////// Send updated settings back to AuroraViz //////////////////
   function sendSettings() {
-    var speed = $('#speedslider').slider().val() / 100.0;
-    var colorCycling = $('#colorslider').slider().val() / 100.0;
-    var zoom = $('#zoomslider').slider().val() / 100.0;
-    var custom = $('#customslider').slider().val() / 100.0;
-    var palette = $('#paletteslider').slider().val();
-    var settings = {cmd:"set_settings", speed:speed, colorCycling:colorCycling, zoom:zoom, custom:custom, palette:palette};
-    $.ajax({ type: "POST", url: "/cmd", data: { request: JSON.stringify(settings) } });
+    var data = {cmd:"set_settings"};
+    for (var i=0; i<settings.length; ++i) {
+      var setting = settings[i];
+      data[setting] = $('#'+setting+'slider').slider().val();
+    }
+    $.ajax({ type: "POST", url: "/sendCmd", data: data});
+  }
+
+
+  /////////////// Bind and unbind the settings sliders //////////////////
+  function bindSettingsEvents() {
+    for (var i=0; i<settings.length; ++i) {
+      var setting = settings[i];
+      $('#'+setting+'slider').bind("change", function(event, ui) { sendSettings() });
+    }
+    $('#randomize_settings_btn').click(function(event) {
+      event.preventDefault();
+      $.ajax({ type: "POST", url: "/sendCmd", data: {cmd:"randomize_settings"}});
+    });
+    
   }
   
-//  $('#bzr_btn').click(function(event) {
-//    event.preventDefault();
-//    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'Bzr'}" } });
-//  });
-//  
-//  $('#alienblob_btn').click(function(event) {
-//    event.preventDefault();
-//    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'AlienBlob'}" } })
-//      .done(function( msg ) { //alert( "Request received: " + msg.data );
-//    });
-//  });
-
-  $('#randomize_params_btn').click(function(event) {
-    event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'randomize_settings'}" } });
-  });
-
-  function bindSliderEvents() {
-    $('#speedslider').bind("change", function(event, ui) { sendSettings() });
-    $('#colorslider').bind("change", function(event, ui) { sendSettings() });
-    $('#zoomslider').bind("change", function(event, ui) { sendSettings() });
-    $('#customslider').bind("change", function(event, ui) { sendSettings() });
-    $('#paletteslider').bind("slidestop", function(event, ui) { sendSettings() });
+  function unbindSettingsEvents() {
+    for (var i=0; i<settings.length; ++i) {
+      var setting = settings[i];
+      $('#'+setting+'slider').unbind();
+    }
+    $('#randomize_settings_btn').unbind();
   }
-  
-  function unbindSliderEvents() {
-    $('#speedslider').unbind("change");
-    $('#colorslider').unbind("change");
-    $('#zoomslider').unbind("change");
-    $('#customslider').unbind("change");
-    $('#paletteslider').unbind("slidestop");
-  }
-
-  bindSliderEvents();
 
 
   /////////////// Accelerometer handling //////////////////
@@ -137,5 +162,9 @@ $(document).ready(function() {
     // Grab the refresh interval from the results
     var info = eventData.interval;
   }
-  
+
+
+  /////////////// Start things off //////////////////
+  createUI();
+  updateImage();
 });

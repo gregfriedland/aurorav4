@@ -1,32 +1,29 @@
 var sys = require('sys');
+var url = require('url');
 var http = require('http');
 var fs = require('fs');
 var express = require('express');
 var md5 = require('MD5');
 var zmq = require('zmq');
 
-
-var settings;
+var msg;
 var socket = zmq.socket('pair')
-socket.on('message', function(msg) {
-  console.log("Received msg from AuroraViz:" + msg.toString());
-  var data = JSON.parse(msg);
-  if (data.msg == "set_settings") {
-    settings = data;
-  } else {
-    console.log("  Ignoring");
-  }
+socket.on('message', function(data) {
+  console.log("Received msg from AuroraViz:" + data.toString());
+  data = JSON.parse(data);
+  msg = data;
 });
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
 socket.send('randomize_settings');
 
-function sendSettings(req, res) {
-  if (settings != null) {
+function sendMsg(req, res) {
+  if (msg != null) {
     res.contentType('application/json');
-    res.send(settings);
+    res.send(msg);
+    console.log("Sending message to AuroraClient: " + JSON.stringify(msg));
   } else {
-    setTimeout(function() { sendSettings(req, res); }, 100);
+    setTimeout(function() { sendMsg(req, res); }, 100);
   }
 }
 
@@ -42,21 +39,21 @@ app.get('/', function(req, res) {
   res.render('aurora.html', {title: 'test render title'})
 });
 
-app.post('/cmd', function(req, res) {
-  var cmd_str = req.body.request;
-  console.log("AuroraServer received msg from AuroraClient: " + cmd_str);
-  console.log("Sending msg from AuroraServer to AuroraViz: " + cmd_str);
-  socket.send(cmd_str);
+app.post('/sendCmd', function(req, res) {
+  var data = JSON.stringify(req.body);
+  console.log("Sending msg to AuroraViz: " + data);
+  socket.send(data);
 
   res.contentType('application/json');
   res.send({data: "Success"});
 });
 
-app.get('/getSettings', function(req, res) {
-  settings = null;
-  socket.send("{'cmd':'get_settings'}");
-  setTimeout(function() { sendSettings(req, res); }, 100);
-  console.log("Received request to get settings from AuroraClient; waiting for AuroraViz to send settings");
+app.get('/getCmd', function(req, res) {
+  var data = url.parse(req.url, true).query;
+  msg = null;
+  console.log("Received request from AuroraClient:" + JSON.stringify(data));
+  socket.send(JSON.stringify(data));
+  setTimeout(function() { sendMsg(req, res); }, 100);
 });
 
 app.get('/image', function(req, res) {

@@ -70,7 +70,7 @@ class AuroraViz(object):
     def _processCmd(self, cmd_str):
         try:
             #print cmd_str
-            args = ast.literal_eval(cmd_str) #cmd_str.split(" ")
+            args = ast.literal_eval(cmd_str)
             cmd = args["cmd"]
             if DEBUG_LEVEL >= 2:
                 print "Processing cmd: " + cmd_str
@@ -85,7 +85,7 @@ class AuroraViz(object):
             elif cmd == "set_settings":
                 del args["cmd"]
                 print "Set settings: %s" % str(args)
-                self.drawer.getSettings().update(args)
+                self.drawer.setSettings(args)
                     
                 paletteIndex = int(args["palette"])
                 if paletteIndex != self.drawer.palette.getIndex():
@@ -114,33 +114,43 @@ class AuroraViz(object):
 
             elif cmd == "randomize_settings":
                 print "Randomizing settings"
-                settings = self.drawer.getSettings()
-                settings["speed"] = "%.2f" % random.random()
-                settings["colorCycling"] = "%.2f" % random.random()
-                settings["zoom"] = "%.2f" % random.random()
-                settings["custom"] = "%.2f" % random.random()
+                settings = {}
+                settings["speed"] = random.randint(0,100)
+                settings["colorCycling"] = random.randint(0,100)
+                settings["zoom"] = random.randint(0,100)
+                settings["detail"] = random.randint(0,100) # FIX
+                self.drawer.setSettings(settings)
                 self.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
                 self.drawer.reset()
                 self.sendSettings()
 
             elif cmd == "get_settings":
                 self.sendSettings()
+                
+            elif cmd == "get_programs":
+                self.sendPrograms()
 
             else:
                 print "Unknown command"
         except Exception, e:
-            print "Error processing cmd: " + str(e)
+            print "Error processing cmd %s: %s" % (cmd_str, e)
             traceback.print_exc()
 
     # send the current settings values back to the controller
     def sendSettings(self):
-        settings = {"msg": "set_settings",
-                    "palette":self.drawer.palette.getIndex(),
-                    "programs":DRAWERS}
-        settings.update([(field, val) for field, val in self.drawer.getSettings().items()])
-        self.comm.send(str(settings).replace("'","\""))
+        data = self.drawer.getSettings().copy()
+        data["cmd"] = "set_settings"
+        self.comm.send(str(data).replace("'","\""))
         if DEBUG_LEVEL >= 1:
-            print "Done sending settings"
+            print "Done sending settings: " + str(self.drawer.getSettings())
+
+    def sendPrograms(self):
+        data = self.drawer.getSettingsRanges().copy()
+        data["cmd"] = "get_programs"
+        data["programs"] = DRAWERS
+        self.comm.send(str(data).replace("'","\""))
+        if DEBUG_LEVEL >= 1:
+            print "Done sending programs"
 
 
 if __name__ == "__main__":
