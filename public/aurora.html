@@ -4,7 +4,8 @@
     <title>Aurora controller</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="http://code.jquery.com/mobile/1.2.0/jquery.mobile-1.2.0.min.css">
-    <link rel="stylesheet" type="text/css" href="http://dev.jtsage.com/cdn/simpledialog/latest/jquery.mobile.simpledialog.min.css" />
+      <link rel="stylesheet" type="text/css" href="http://dev.jtsage.com/cdn/simpledialog/latest/jquery.mobile.simpledialog.min.css" />
+      <link rel="stylesheet" type="text/css" href="aurora.css" />
       
     <script src="http://code.jquery.com/jquery-1.8.2.min.js"></script>
     <script src="http://code.jquery.com/mobile/1.2.0/jquery.mobile-1.2.0.min.js"></script>
@@ -30,9 +31,11 @@
   <h2>Program</h2>
   <ul data-role="listview" data-inset="true">
         <li class="ui-body ui-body-b">
-            <fieldset class="ui-grid-a">
-                    <div class="ui-block-a"><button id="bzr_btn" type="submit" data-theme="a">BZ Reaction</button></div>
-                    <div class="ui-block-b"><button id="alienblob_btn" type="submit" data-theme="a">Alien Blob</button></div>
+            <fieldset class="ui-grid-a my-breakpoint">
+                    <div id="programs">
+                      <div class="ui-block-a"><button id="bzr_btn" type="submit" data-theme="a">BZ Reaction</button></div>
+                      <div class="ui-block-b"><button id="alienblob_btn" type="submit" data-theme="a">Alien Blob</button></div>
+                    </div>
             </fieldset>
         </li>
       </ul>

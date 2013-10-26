@@ -7,10 +7,6 @@ class Bzr(Drawer):
     PRESS_RADIUS = 2
     SPEED_MULTIPLIER = 100
     NAME = "Bzr"
-    
-#    @classmethod
-#    def getDefaultSettings(cls, palette):
-#        return DrawerSettings(0.8, 0.1, 0.63, 1, palette, Bzr.SPEED_MULTIPLIER)
 
     def __init__(self, matrix, palette):
         super(Bzr, self).__init__(matrix, palette)

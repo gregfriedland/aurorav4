@@ -3,7 +3,7 @@
 
 import sys, time, random, numpy, os, ast, traceback
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
-from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL
+from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL, DRAWERS
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
@@ -11,26 +11,6 @@ from AuroraViz.Comm import Comm
 
 
 class AuroraViz(object):
-#    cmdNumArgs = {
-#        "nop": 0,
-#        "get_settings": 0,
-#        "set_speed": 1,
-#        "set_colorcycling": 1,
-#        "set_zoom": 1,
-#        "set_custom": 1,
-#        "reset": 0,
-#        "set_accel": 3,
-#        #    "set_brightness": 1,
-#        "set_program": 1,
-#        "set_palette": 1,
-#        "set_position": 1,
-#        "set_colorindex": 1,
-#        #"set_touch": 3,
-#        #"set_text": 3,
-#        "randomize_params":0,
-#    }
-
-
     def __init__(self, width, height):
         self.matrix = Matrix(width, height)
         palette = Palette(random.randint(0, NUM_PALETTES-1))
@@ -55,10 +35,7 @@ class AuroraViz(object):
             cls = getattr(__import__(drawerType), drawerType)
             drawer = cls(self.matrix, palette)
         except Exception, e:
-            print "Error instantiating class of type:" + str(drawerType)
-            traceback.print_exc()
-            
-            return None
+            raise Exception("Error instantiating class of type %s: %s" % (drawerType, e))
         
         drawer.setAllByRGB(0,0,0)
         drawer.setup()
@@ -91,13 +68,6 @@ class AuroraViz(object):
             self.lastUpdateTime = time.time()
 
     def _processCmd(self, cmd_str):
-#        if cmd not in AuroraViz.cmdNumArgs:
-#            print "Received invalid msg: " + cmd_str
-#            return
-#        elif len(args) - 1 != AuroraViz.cmdNumArgs[cmd]:
-#            print "Received msg with invalid # of args: " + cmd_str
-#            return
-
         try:
             #print cmd_str
             args = ast.literal_eval(cmd_str) #cmd_str.split(" ")
@@ -105,13 +75,6 @@ class AuroraViz(object):
             if DEBUG_LEVEL >= 2:
                 print "Processing cmd: " + cmd_str
             
-            # perform the command specific actions
-#            if cmd == "set_text":
-#                if DEBUG_LEVEL >= 2: print "Set text: %s" % args[1]
-#                
-#                if self.drawer.getName() == "Text":
-#                    self.drawer.reset()
-
             if cmd == "nop":
                 if DEBUG_LEVEL >= 2: print "Nop"
             
@@ -133,11 +96,6 @@ class AuroraViz(object):
                 print "Set program: %s" % args["arg"]
                 self.drawer = self.getNewDrawer(args["arg"], self.drawer.palette)
 
-#            elif cmd == "set_palette":
-#                print "Set palette: %s" % args["arg"]
-#                self.drawer.palette.load(int(args["arg"]) % NUM_PALETTES)
-#                self.lastPaletteChgTime = time.time()
-#
 #            elif cmd == "set_position":
 #                print "Set position: %s" % args[1]
 #                self.drawer.pos = int(args[1])
@@ -176,7 +134,9 @@ class AuroraViz(object):
 
     # send the current settings values back to the controller
     def sendSettings(self):
-        settings = {"msg": "set_settings", "palette":self.drawer.palette.getIndex()}
+        settings = {"msg": "set_settings",
+                    "palette":self.drawer.palette.getIndex(),
+                    "programs":DRAWERS}
         settings.update([(field, val) for field, val in self.drawer.getSettings().items()])
         self.comm.send(str(settings).replace("'","\""))
         if DEBUG_LEVEL >= 1:

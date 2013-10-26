@@ -13,11 +13,6 @@ class Comm(object):
         print "Started ZMQ connection to AuroraServer on port " + str(SERVER_PORT)
         time.sleep(0.2)
     
-        #print "Waiting for AuroraServer to start..."
-        #msg = self.socket.recv()
-        #print "AuroraViz received msg from AuroraServer: " + msg
-
-
     def send(self, msg):
         try:
             self.socket.send(msg, zmq.NOBLOCK)

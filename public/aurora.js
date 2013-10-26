@@ -1,4 +1,6 @@
 $(document).ready(function() {
+  var programs = [];
+
   console.log('init');
 
   /////////////// AJAX loop calls //////////////////
@@ -27,6 +29,25 @@ $(document).ready(function() {
       // otherwise setting the values here will trigger sending of settings to the server
       unbindSliderEvents();
 
+      if (data.programs != programs) {
+        // the availabe programs have changed so update the buttons
+        programs = data.programs;
+        var html = "";
+        for (var i=0; i<programs.length; ++i) {
+          html = html + '<div class="ui-block-a"><button id="' + programs[i] + '" type="submit" data-theme="a">' + programs[i] + '</button></div>';
+        }
+        $("#programs").html(html);
+        $("#programs").trigger("create");
+        
+        // and update the click bindings
+        for (var i=0; i<programs.length; ++i) {
+          $('#'+programs[i]).on('click', {prog:programs[i]}, function(event) {
+            event.preventDefault();
+            $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'"+event.data.prog+"'}" } });
+          });
+        }
+      }
+
       $('#speedslider').val(data.speed*100).slider('refresh');
       $('#customslider').val(data.custom*100).slider('refresh');
       $('#zoomslider').val(data.zoom*100).slider('refresh');
@@ -54,17 +75,17 @@ $(document).ready(function() {
     $.ajax({ type: "POST", url: "/cmd", data: { request: JSON.stringify(settings) } });
   }
   
-  $('#bzr_btn').click(function(event) {
-    event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'Bzr'}" } });
-  });
-  
-  $('#alienblob_btn').click(function(event) {
-    event.preventDefault();
-    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'AlienBlob'}" } })
-      .done(function( msg ) { //alert( "Request received: " + msg.data );
-    });
-  });
+//  $('#bzr_btn').click(function(event) {
+//    event.preventDefault();
+//    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'Bzr'}" } });
+//  });
+//  
+//  $('#alienblob_btn').click(function(event) {
+//    event.preventDefault();
+//    $.ajax({ type: "POST", url: "/cmd", data: { request: "{'cmd':'set_program', 'arg':'AlienBlob'}" } })
+//      .done(function( msg ) { //alert( "Request received: " + msg.data );
+//    });
+//  });
 
   $('#randomize_params_btn').click(function(event) {
     event.preventDefault();
