@@ -14,8 +14,8 @@ class Drawer(object):
     def setSettings(self, settings): self.settings.update(settings)
 
     def draw(self):
-        speed = float(self.settings["speed"])/100.0
-        colorCycling = float(self.settings["colorCycling"])/100.0
+        speed = float(self.settings["Speed"])/100.0
+        colorCycling = float(self.settings["ColorCycling"])/100.0
       
         self.pos += speed * self.SPEED_MULTIPLIER
         colorCyclingMultiplier = self.getNumColors()/40

@@ -20,20 +20,21 @@ $(document).ready(function() {
 
 
   /////////////// Get the program options and create the UI //////////////////
-  function createUI() {
+  function createUI(first) {
     $.ajax({
     type: "GET",
     url:'/getCmd?random='+new Date().getTime(),
-    timeout: 500,
+    timeout: 1000,
     data: {cmd:"get_programs"},
     success: function(data) {
-      console.log("Received from get_programs request: " + JSON.stringify(data));
+      //console.log("Received from get_programs request: " + JSON.stringify(data));
       createProgramsUI(data.programs);
-      delete data["programs"];
-      delete data["cmd"];
-      settings = Object.keys(data);
-      createSettingsUI(data);
-      getSettings();
+      settings = Object.keys(data.settingsRanges);
+      createSettingsUI(data.settingsRanges);
+      if (first) { getSettings(); }
+    },
+    error: function(data) {
+      console.log("Error while receiving get_programs: " + JSON.stringify(data));
     }});
   }
   
@@ -55,7 +56,7 @@ $(document).ready(function() {
         $.ajax({ type: "POST",
                  url: "/sendCmd",
                  data: {cmd:"set_program", arg:event.data.prog},
-                 success: function() { createUI(); }
+                 success: function() { createUI(false); }
         });
       });
     }
@@ -169,6 +170,6 @@ $(document).ready(function() {
 
 
   /////////////// Start things off //////////////////
-  createUI();
+  createUI(true);
   updateImage();
 });

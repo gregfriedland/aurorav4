@@ -11,17 +11,21 @@ var socket = zmq.socket('pair')
 socket.on('message', function(data) {
   console.log("Received msg from AuroraViz:" + data.toString());
   data = JSON.parse(data);
-  msg[data.sessionID] = data;
+  msg[data.sessionID + "_" + data.cmd] = data;
 });
 socket.connect('tcp://localhost:4242');
 console.log('ZMQ server started on port 4242');
 
 function sendMsg(req, res) {
-  if (msg[req.sessionID] != null) {
+  var data = url.parse(req.url, true).query;
+  var key = req.sessionID + "_" + data.cmd;
+  //console.log("Using key: " + key + " for msg: " + JSON.stringify(data));
+  
+  if (msg[key] != null) {
     res.contentType('application/json');
-    res.send(msg[req.sessionID]);
-    console.log("Sending message to AuroraClient: " + JSON.stringify(msg[req.sessionID]));
-    delete msg[req.sessionID];
+    res.send(msg[key]);
+    console.log("Sending message to AuroraClient: " + JSON.stringify(msg[key]));
+    delete msg[key];
   } else {
     setTimeout(function() { sendMsg(req, res); }, 100);
   }
@@ -56,7 +60,8 @@ app.get('/getCmd', function(req, res) {
   data.sessionID = req.sessionID;
   var data = JSON.stringify(data);
   
-  msg[req.sessionID] = null;
+  var key = req.sessionID + "_" + data.cmd;
+  msg[key] = null;
   console.log("Received request from AuroraClient:" + data);
   socket.send(data);
   setTimeout(function() { sendMsg(req, res); }, 100);

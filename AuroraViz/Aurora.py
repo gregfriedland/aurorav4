@@ -87,7 +87,7 @@ class AuroraViz(object):
                 print "Set settings: %s" % str(data)
                 self.drawer.setSettings(data)
                     
-                paletteIndex = int(data["palette"])
+                paletteIndex = int(data["Palette"])
                 if paletteIndex != self.drawer.palette.getIndex():
                     self.drawer.palette.load(paletteIndex % NUM_PALETTES)
                     self.lastPaletteChgTime = time.time()
@@ -133,7 +133,7 @@ class AuroraViz(object):
         settingsRanges = self.drawer.getSettingsRanges()
         for setting, (min,max) in settingsRanges:
             settings[setting] = random.randint(min,max)
-        self.drawer.palette.load(settings["palette"]-1)
+        self.drawer.palette.load(settings["Palette"]-1)
         self.drawer.setSettings(settings)
         self.drawer.reset()
         #self.sendSettings()
@@ -147,7 +147,7 @@ class AuroraViz(object):
             print "Done sending settings: " + str(self.drawer.getSettings())
 
     def sendPrograms(self, data):
-        data.update(self.drawer.getSettingsRanges())
+        data["settingsRanges"] = self.drawer.getSettingsRanges().copy()
         data["cmd"] = "get_programs"
         data["programs"] = DRAWERS
         self.comm.send(str(data).replace("'","\""))
