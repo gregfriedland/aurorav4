@@ -67,7 +67,7 @@ $(document).ready(function() {
   
   /////////////// Create the UI of the settings sliders //////////////////
   function createSettingsUI(settingsRanges) {
-    var html = "<li data-role='fieldcontain'> <button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></li>";
+    var html = "<li data-role='fieldcontain'><button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></li>";
     //console.log("Settings ranges: " + Object.keys(settingsRanges));
     var settings = Object.keys(settingsRanges);
     for (var i=0; i<settings.length; ++i) {
@@ -122,12 +122,12 @@ $(document).ready(function() {
       var setting = currSettings[i];
       data.settings[setting] = $('#'+setting+'slider').slider().val();
     }
-    console.log("Sending settings: " + JSON.stringify(data));
+    //console.log("Sending settings: " + JSON.stringify(data));
     $.ajax({ type: "POST",
              url: "/sendCmd",
              data: data,
              timeout: 200,
-             success: function(data) { console.log("Response from set_settings: " + JSON.stringify(data));},
+             success: function(data) { },// console.log("Response from set_settings: " + JSON.stringify(data));},
              //complete: function(data) { console.log("Response from set_settings2: " + JSON.stringify(data));},
              error: function(data) { console.log("Error while receiving set_settings: " + JSON.stringify(data)); }
              });
