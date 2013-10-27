@@ -102,17 +102,18 @@ $(document).ready(function() {
   }
   
   /////////////// Recurring call to retrieve the settings //////////////////
+  // This is necessary if the settings change on the backend without a request from the client
   // FIX: we don't need to unbind unless the values change
-//  function getSettings() {
-//    $.ajax({
-//          type: "GET",
-//          url:'/getCmd?random='+new Date().getTime(),
-//          timeout: 500,
-//          data: {cmd:"get_settings"},
-//          success: function(data) { updateSettings(data.settings); }
-//    })
-//  }
-  //  setTimeout(getSettings, 1000);
+  function getSettings() {
+    $.ajax({
+          type: "GET",
+          url:'/getCmd?random='+new Date().getTime(),
+          timeout: 500,
+          data: {cmd:"get_settings"},
+          success: function(data) { updateSettings(data.settings); }
+    })
+    setTimeout(getSettings, 1000);
+  }
   
   
   /////////////// Send updated settings back to AuroraViz //////////////////
@@ -188,6 +189,7 @@ $(document).ready(function() {
 
 
   /////////////// Start things off //////////////////
-  createUI(true);
+  createUI();
+  getSettings();
   updateImage();
 });

@@ -61,8 +61,6 @@ class AuroraViz(object):
             # change the palette every so often
             if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
                 auroraViz.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
-                #auroraViz.sendSettings()
-
                 self.lastPaletteChgTime = newTime
 
             self.lastUpdateTime = time.time()
