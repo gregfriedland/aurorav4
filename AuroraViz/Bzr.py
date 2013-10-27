@@ -71,7 +71,7 @@ class Bzr(Drawer):
         # now interpolate between the q and p states so we can slow things down
         # the zoom should range from (0.1 to 1) * factor
         # to use no zoom, set settings.zoom = (32 / 48 - 0.1) / 0.9 ~= 0.63
-        zoom = (float(self.settings["zoom"]) * 0.9 + 10) * self.width2 / self.width
+        zoom = (float(self.settings["zoom"])/100 * 0.9 + 0.1) * self.width2 / self.width
 
         bzr(self.width, self.height, self.getNumColors(), self.width2, self.height2, self.state, numStates, self.p, self.q, zoom, self.a, self.b, self.c, self._indices)
         self.setColorsByIndex(self._indices)

@@ -3,15 +3,6 @@
 from AuroraViz.Config import PALETTE_SIZE
 import numpy as np
 
-#class DrawerSettings(object):
-#    def __init__(self, speed, colorCycling, zoom, custom, palette, speedMultiplier):
-#        self.speed = speed
-#        self.colorCycling = colorCycling
-#        self.zoom = zoom
-#        self.custom = custom
-#        self.palette = palette
-#        self.speedMultiplier = speedMultiplier
-
 class Drawer(object):
     NAME = "Unknown"
     

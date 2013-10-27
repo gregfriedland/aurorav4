@@ -7,7 +7,7 @@ WIDTH = 32  # width of the display
 HEIGHT = 18 # height of the display
 
 GAMMA = 25 # 10x the gamma value used; this cant be changed willynilly; the table must be generated for the given value
-STATUS_OUTPUT_TIME = 5.0 # how often in micros to output the effective FPS
+STATUS_OUTPUT_TIME = 15.0 # how often in micros to output the effective FPS
 
 #MAX_TEXT_LENGTH = 25000 // the longest text allowed
 #MAX_TEXT_LINES = 256

@@ -27,7 +27,7 @@ $(document).ready(function() {
     timeout: 500,
     data: {cmd:"get_programs"},
     success: function(data) {
-      //console.log("Received from get_programs request: " + JSON.stringify(data));
+      console.log("Received from get_programs request: " + JSON.stringify(data));
       createProgramsUI(data.programs);
       delete data["programs"];
       delete data["cmd"];
@@ -52,7 +52,11 @@ $(document).ready(function() {
     for (var i=0; i<programs.length; ++i) {
       $('#'+programs[i]).on('click', {prog:programs[i]}, function(event) {
         event.preventDefault();
-        $.ajax({ type: "POST", url: "/sendCmd", data: {cmd:"set_program", arg:event.data.prog}});
+        $.ajax({ type: "POST",
+                 url: "/sendCmd",
+                 data: {cmd:"set_program", arg:event.data.prog},
+                 success: function() { createUI(); }
+        });
       });
     }
   }
