@@ -83,11 +83,11 @@ class AuroraViz(object):
                 self.drawer.reset()
             
             elif cmd == "set_settings":
-                del data["cmd"]
-                print "Set settings: %s" % str(data)
-                self.drawer.setSettings(data)
+                print "Set settings: %s" % str(data["settings"])
+                self.drawer.setSettings(data["settings"])
+                self.sendEmpty(data)
                     
-                paletteIndex = int(data["Palette"])
+                paletteIndex = int(data["settings"]["Palette"])
                 if paletteIndex != self.drawer.palette.getIndex():
                     self.drawer.palette.load(paletteIndex % NUM_PALETTES)
                     self.lastPaletteChgTime = time.time()
@@ -95,6 +95,7 @@ class AuroraViz(object):
             elif cmd == "set_program":
                 print "Set program: %s" % data["arg"]
                 self.drawer = self.getNewDrawer(data["arg"], self.drawer.palette)
+                self.sendSettings(data)
 
 #            elif cmd == "set_position":
 #                print "Set position: %s" % args[1]
@@ -113,7 +114,7 @@ class AuroraViz(object):
 #                # do something
 
             elif cmd == "randomize_settings":
-                self.randomizeSettings()
+                self.randomizeSettings(data)
                 
             elif cmd == "get_settings":
                 self.sendSettings(data)
@@ -127,32 +128,35 @@ class AuroraViz(object):
             print "Error processing cmd %s: %s" % (cmd_str, e)
             traceback.print_exc()
 
-    def randomizeSettings(self):
+    def randomizeSettings(self, data):
         print "Randomizing settings"
         settings = {}
         settingsRanges = self.drawer.getSettingsRanges()
-        for setting, (min,max) in settingsRanges:
+        for setting, (min,max) in settingsRanges.items():
             settings[setting] = random.randint(min,max)
         self.drawer.palette.load(settings["Palette"]-1)
         self.drawer.setSettings(settings)
         self.drawer.reset()
-        #self.sendSettings()
+        
+        self.sendSettings(data)
     
     # send the current settings values back to the controller
     def sendSettings(self, data):
-        data.update(self.drawer.getSettings())
-        data["cmd"] = "get_settings"
+        data["settings"] = self.drawer.getSettings().copy()
         self.comm.send(str(data).replace("'","\""))
         if DEBUG_LEVEL >= 3:
             print "Done sending settings: " + str(self.drawer.getSettings())
 
     def sendPrograms(self, data):
         data["settingsRanges"] = self.drawer.getSettingsRanges().copy()
-        data["cmd"] = "get_programs"
         data["programs"] = DRAWERS
+        data["settings"] = self.drawer.getSettings().copy()
         self.comm.send(str(data).replace("'","\""))
         if DEBUG_LEVEL >= 1:
             print "Done sending programs: " + str(data)
+
+    def sendEmpty(self,data):
+        self.comm.send(str(data).replace("'","\""))
 
 
 if __name__ == "__main__":

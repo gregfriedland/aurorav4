@@ -1,5 +1,5 @@
 $(document).ready(function() {
-  var settings;
+  var currSettings;
   console.log('init');
 
   /////////////// Recurring call to update the image showing the display //////////////////
@@ -20,7 +20,7 @@ $(document).ready(function() {
 
 
   /////////////// Get the program options and create the UI //////////////////
-  function createUI(first) {
+  function createUI() {
     $.ajax({
     type: "GET",
     url:'/getCmd?random='+new Date().getTime(),
@@ -29,13 +29,12 @@ $(document).ready(function() {
     success: function(data) {
       //console.log("Received from get_programs request: " + JSON.stringify(data));
       createProgramsUI(data.programs);
-      settings = Object.keys(data.settingsRanges);
+      currSettings = Object.keys(data.settings);
       createSettingsUI(data.settingsRanges);
-      if (first) { getSettings(); }
+      updateSettings(data.settings);
     },
-    error: function(data) {
-      console.log("Error while receiving get_programs: " + JSON.stringify(data));
-    }});
+    error: function(data) { console.log("Error while receiving get_programs: " + JSON.stringify(data)); }
+    });
   }
   
 
@@ -56,7 +55,10 @@ $(document).ready(function() {
         $.ajax({ type: "POST",
                  url: "/sendCmd",
                  data: {cmd:"set_program", arg:event.data.prog},
-                 success: function() { createUI(false); }
+                 success: function(data) {
+                   createUI();
+                   updateSettings(data.settings);
+                 }
         });
       });
     }
@@ -81,60 +83,76 @@ $(document).ready(function() {
     
     bindSettingsEvents();
   }
-  
+
+  function updateSettings(newSettings) {
+    // we need to unbind the slider events before we change the values
+    // otherwise setting the values here will trigger sending of settings to the server
+    unbindSettingsEvents();
+    
+    for (var i=0; i<currSettings.length; ++i) {
+      var setting = currSettings[i];
+      //console.log("Updating setting: " + setting + "; " + newSettings[setting]);
+      if (setting && newSettings[setting]) {
+        $('#'+setting+'slider').val(newSettings[setting]).slider('refresh');
+      }
+    }
+    
+    // then rebind
+    bindSettingsEvents();
+  }
   
   /////////////// Recurring call to retrieve the settings //////////////////
   // FIX: we don't need to unbind unless the values change
-  function getSettings() {
-    $.ajax({
-    type: "GET",
-    url:'/getCmd?random='+new Date().getTime(),
-    timeout: 500,
-    data: {cmd:"get_settings"},
-    success: function(data) {
-      // we need to unbind the slider events before we change the values
-      // otherwise setting the values here will trigger sending of settings to the server
-      unbindSettingsEvents();
-
-      for (var i=0; i<settings.length; ++i) {
-        var setting = settings[i];
-        $('#'+setting+'slider').val(data[setting]).slider('refresh');
-      }
-      
-      // then rebind
-      bindSettingsEvents();
-    }});
-    setTimeout(getSettings, 1000);
-  }
+//  function getSettings() {
+//    $.ajax({
+//          type: "GET",
+//          url:'/getCmd?random='+new Date().getTime(),
+//          timeout: 500,
+//          data: {cmd:"get_settings"},
+//          success: function(data) { updateSettings(data.settings); }
+//    })
+//  }
+  //  setTimeout(getSettings, 1000);
   
   
   /////////////// Send updated settings back to AuroraViz //////////////////
   function sendSettings() {
-    var data = {cmd:"set_settings"};
-    for (var i=0; i<settings.length; ++i) {
-      var setting = settings[i];
-      data[setting] = $('#'+setting+'slider').slider().val();
+    var data = {cmd:"set_settings", settings:{}};
+    for (var i=0; i<currSettings.length; ++i) {
+      var setting = currSettings[i];
+      data.settings[setting] = $('#'+setting+'slider').slider().val();
     }
-    $.ajax({ type: "POST", url: "/sendCmd", data: data});
+    console.log("Sending settings: " + JSON.stringify(data));
+    $.ajax({ type: "POST",
+             url: "/sendCmd",
+             data: data,
+             timeout: 200,
+             success: function(data) { console.log("Response from set_settings: " + JSON.stringify(data));},
+             //complete: function(data) { console.log("Response from set_settings2: " + JSON.stringify(data));},
+             error: function(data) { console.log("Error while receiving set_settings: " + JSON.stringify(data)); }
+             });
   }
 
 
   /////////////// Bind and unbind the settings sliders //////////////////
   function bindSettingsEvents() {
-    for (var i=0; i<settings.length; ++i) {
-      var setting = settings[i];
+    for (var i=0; i<currSettings.length; ++i) {
+      var setting = currSettings[i];
       $('#'+setting+'slider').bind("change", function(event, ui) { sendSettings() });
     }
     $('#randomize_settings_btn').click(function(event) {
       event.preventDefault();
-      $.ajax({ type: "POST", url: "/sendCmd", data: {cmd:"randomize_settings"}});
+      $.ajax({ type: "POST",
+               url: "/sendCmd",
+               data: {cmd:"randomize_settings"},
+               success: function(data) { updateSettings(data.settings); }
+      });
     });
-    
   }
-  
+                                       
   function unbindSettingsEvents() {
-    for (var i=0; i<settings.length; ++i) {
-      var setting = settings[i];
+    for (var i=0; i<currSettings.length; ++i) {
+      var setting = currSettings[i];
       $('#'+setting+'slider').unbind();
     }
     $('#randomize_settings_btn').unbind();
