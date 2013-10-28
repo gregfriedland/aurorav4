@@ -3,7 +3,7 @@
 
 import sys, time, random, numpy, os, ast, traceback
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
-from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL, DRAWERS
+from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
@@ -12,7 +12,7 @@ from AuroraViz.Comm import Comm
 
 class AuroraViz(object):
     def __init__(self, width, height):
-        self.matrix = Matrix(width, height)
+        self.matrix = Matrix(width, height, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE)
         palette = Palette(random.randint(0, NUM_PALETTES-1))
     
         self.comm = Comm()
@@ -35,6 +35,8 @@ class AuroraViz(object):
             cls = getattr(__import__(drawerType), drawerType)
             drawer = cls(self.matrix, palette)
         except Exception, e:
+            import traceback
+            traceback.print_exc()
             raise Exception("Error instantiating class of type %s: %s" % (drawerType, e))
         
         drawer.setAllByRGB(0,0,0)

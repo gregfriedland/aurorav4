@@ -39,7 +39,8 @@ class Drawer(object):
         palette = self.palette
         rgbs = palette.rgb.take(indices.ravel(), axis=0)
         rgbs = rgbs.reshape((self.width, self.height, 3))
-        self.setColorsByRGB(rgbs.astype(np.uint8))
+        rgbs = rgbs.astype(np.uint8)
+        self.setColorsByRGB(rgbs)
 
     def setColorsByRGB(self, rgbs):
         self.matrix.set_pixels(rgbs)

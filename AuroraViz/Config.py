@@ -25,5 +25,7 @@ PALETTE_DURATION = 15.0 # how often to change the palette
 
 SERVER_PORT = 4242
 COMM_LISTEN_TIMEOUT_MS = 0
+SERIAL_BAUD_RATE = 115200
+WALL_LEFT_TO_RIGHT = True
 
 DRAWERS = ["Bzr", "AlienBlob"]
