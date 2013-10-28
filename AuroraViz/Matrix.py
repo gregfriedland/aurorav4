@@ -1,4 +1,5 @@
 from PIL import Image
+from AuroraViz.Config import DEBUG_LEVEL
 import numpy as np
 import array
 import serial
@@ -37,6 +38,8 @@ class Matrix(object):
                 if (y & 1) == int(self._layout):
                     pixels = data[:,:,::-1]
                     self._serial.write(pixels.tostring())
+            if DEBUG_LEVEL >= 3:
+                print "Done writing data over serial"
 
     # expects data as (width, height, 3) numpy array
     def set_pixels(self, data):
