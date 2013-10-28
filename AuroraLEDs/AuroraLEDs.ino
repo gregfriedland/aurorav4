@@ -16,7 +16,7 @@
             logic analyzer or even an LED (brighter = CPU busier)
 */
 
-#define LED_TYPE 2811
+#define LED_TYPE 2801
 #define WIDTH 32
 #define HEIGHT 18
 
@@ -32,7 +32,7 @@
   #define DATA_PIN 14 // data line 2
   CRGB leds[WIDTH*HEIGHT];
   FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB>(leds, WIDTH*HEIGHT);
-  int pixelBuffer[WIDTH*HEIGHT];
+  int pixelBuffer[WIDTH*HEIGHT*3];
 #endif
 
 
@@ -51,6 +51,7 @@ void setup() {
 
 void loop() {
 #if (LED_TYPE==2811)
+  // FIX: this won't work yet because the data order expected is probably different than the one being sent: check VideoDisplay pde sketch
   int count = Serial.readBytes((char *)drawingMemory, sizeof(drawingMemory));
   if (count != sizeof(drawingMemory)) {
     memset(drawingMemory, 0, sizeof(drawingMemory));
@@ -63,11 +64,11 @@ void loop() {
   if (count != sizeof(pixelBuffer)) {
     memset(leds, 0, sizeof(leds));
     leds[0] = 0xFF0000;
-    FastLED.show();
   } else {
     for (int i=0; i<3*WIDTH*HEIGHT; i+=3) {
       leds[i/3] = (pixelBuffer[i] << 16) + (pixelBuffer[i] << 8) + pixelBuffer[i];
     }
+    FastLED.show();
   }
 #endif
 }
