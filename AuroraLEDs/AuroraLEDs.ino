@@ -28,11 +28,11 @@
   int drawingMemory[LEDS_PER_STRIP*6];
   OctoWS2811 leds(LEDS_PER_STRIP, displayMemory, drawingMemory, WS2811_GRB | WS2811_800kHz);
 #else
+  #include "FastSPI_LED2.h"
   #define CLOCK_PIN 2 // data line 1
   #define DATA_PIN 14 // data line 2
   CRGB leds[WIDTH*HEIGHT];
-  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB>(leds, WIDTH*HEIGHT);
-  int pixelBuffer[WIDTH*HEIGHT*3];
+  uint8_t pixelBuffer[WIDTH*HEIGHT*3];
 #endif
 
 
@@ -45,6 +45,7 @@ void setup() {
 #if (LED_TYPE==2811)
   leds.begin();
 #else
+  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB>(leds, WIDTH*HEIGHT);
 #endif
 }
 
@@ -60,7 +61,7 @@ void loop() {
   leds.show();
 #else
   // expects data in R,G,B order
-  int count = Serial.readBytes((uint8_t *)pixelBuffer, sizeof(pixelBuffer));
+  int count = Serial.readBytes((char *)pixelBuffer, sizeof(pixelBuffer));
   if (count != sizeof(pixelBuffer)) {
     memset(leds, 0, sizeof(leds));
     leds[0] = 0xFF0000;
