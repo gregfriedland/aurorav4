@@ -17,8 +17,11 @@ class Matrix(object):
             ports = [port[0] for port in list_ports.comports()]
             print "Found serial ports:  " + " ".join(ports)
             self._serial = serial.Serial(port[0],baudrate=baud, timeout=0, writeTimeout=0)
+            self._serial.flushInput()
+            self._serial.flushOutput()
+    
             print "Opening serial port: " + self._serial.name
-            time.sleep(2)
+            #time.sleep(2)
         except serial.serialutil.SerialException, e:
             print "Error opening serial port: " + str(e)
             self._serial = None
@@ -34,7 +37,9 @@ class Matrix(object):
         # load the data into an ordered array to send to the strip
         if self._serial:
             if DEBUG_LEVEL >= 3:
-                print "Serial input: " + self._serial.readline()
+                #if self._serial.inWaiting() > 0:
+                input = self._serial.readline()
+                if input: print "Serial read: " + input
 
             #data = np.swapaxes(self._data, 0, 2)
             pixels = np.array([], dtype="<u1")
@@ -46,8 +51,13 @@ class Matrix(object):
             if DEBUG_LEVEL >= 3:
                 print "Writing %d bytes over serial; data shape=%s; " % (len(pixels.tostring()), self._data.shape,)
                 print "pixelsOut=%s; pixelsIn=%s" % (pixels[:3], self._data[0,0,:])
-    
-            self._serial.write(pixels.tostring())
+
+            pixels[pixels==255] = 254 # 255 indicates the start of a new block
+            data = pixels.tostring() + chr(255)
+            self._serial.write(data)
+            #print [ord(c) for c in data]
+            #print pixout
+            #self._serial.write(pixout)
         
 
     # expects data as (width, height, 3) numpy array
@@ -56,5 +66,6 @@ class Matrix(object):
         self._data = data.copy()
         #self._data = self._data.astype(">u1")
 
-        
+    def close(self):
+        self._serial.close()
         

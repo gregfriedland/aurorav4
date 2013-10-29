@@ -11,10 +11,10 @@ from AuroraViz.Comm import Comm
 
 
 class AuroraViz(object):
-    def __init__(self, width, height):
-        self.matrix = Matrix(width, height, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE)
+    def __init__(self, matrix):
         palette = Palette(random.randint(0, NUM_PALETTES-1))
     
+        self.matrix = matrix
         self.comm = Comm()
     
         self.drawer = self.getNewDrawer(START_DRAWER, palette)
@@ -160,9 +160,17 @@ class AuroraViz(object):
 
 
 if __name__ == "__main__":
-    auroraViz = AuroraViz(WIDTH, HEIGHT)
-
-    while True:
-        auroraViz.loop()
-        time.sleep(0.0025)
+    matrix = Matrix(WIDTH, HEIGHT, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE)
+    auroraViz = AuroraViz(matrix)
+        
+    try:
+        while True:
+            auroraViz.loop()
+            time.sleep(0.0025)
+    except (KeyboardInterrupt, Exception):
+        import traceback
+        traceback.print_exc()
+        
+        print "\nClosing serial port before exit"
+        matrix.close()
 
