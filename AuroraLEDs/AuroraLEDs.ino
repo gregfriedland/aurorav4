@@ -18,7 +18,7 @@
 
 #define LED_TYPE 2801
 #define WIDTH 32
-#define HEIGHT 18
+#define HEIGHT 17
 
 #if (LED_TYPE==2811)
   #include <OctoWS2811.h>
@@ -40,6 +40,8 @@ void setup() {
 	// sanity check delay - allows reprogramming if accidently blowing power w/leds
   delay(2000);
 
+  Serial.begin(38400);
+  Serial.println("Setup started");
   Serial.setTimeout(50);
 
 #if (LED_TYPE==2811)
@@ -47,9 +49,10 @@ void setup() {
 #else
   FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB>(leds, WIDTH*HEIGHT);
 #endif
+  Serial.println("Setup done");
 }
 
-
+static int i=0;
 void loop() {
 #if (LED_TYPE==2811)
   // FIX: this won't work yet because the data order expected is probably different than the one being sent: check VideoDisplay pde sketch
@@ -61,16 +64,23 @@ void loop() {
   leds.show();
 #else
   // expects data in R,G,B order
+  delay(5);
   int count = Serial.readBytes((char *)pixelBuffer, sizeof(pixelBuffer));
+  Serial.print("Read bytes: "); Serial.print(count);
   if (count != sizeof(pixelBuffer)) {
     memset(leds, 0, sizeof(leds));
-    leds[0] = 0xFF0000;
+    leds[i] = 0xFF0000;
+    i = (i + 1) % (WIDTH*HEIGHT);
   } else {
+    Serial.print("; pixel0="); Serial.print(pixelBuffer[0],DEC);
+    Serial.print("; pixel1="); Serial.print(pixelBuffer[1],DEC);
+    Serial.print("; pixel2="); Serial.print(pixelBuffer[2],DEC);
     for (int i=0; i<3*WIDTH*HEIGHT; i+=3) {
-      leds[i/3] = (pixelBuffer[i] << 16) + (pixelBuffer[i] << 8) + pixelBuffer[i];
+      leds[i/3] = (pixelBuffer[i] << 16) + (pixelBuffer[i+1] << 8) + pixelBuffer[i+2];
     }
-    FastLED.show();
   }
+  Serial.println();
+  FastLED.show();
 #endif
 }
 
