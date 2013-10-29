@@ -91,13 +91,13 @@ void loop() {
 
     //if (pix < 5) { p(c,DEC); p(" "); }
     if (c == 255) {
-      Serial.println(pix);
+      //Serial.println(pix);
       if (pix == WIDTH*HEIGHT*3) {
         digitalWrite(BLINK_PIN, HIGH);
         delay(5);
         digitalWrite(BLINK_PIN, LOW);
 
-        //FastLED.show();
+        FastLED.show();
         memset(leds, 0, sizeof(leds));
       }
 
