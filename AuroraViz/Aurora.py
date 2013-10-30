@@ -53,12 +53,13 @@ class AuroraViz(object):
             auroraViz.comm.listen(self._processCmd)
             
             # output FPS every so often
-            self.iter += 1
-            if newTime - self.lastPrintTime >= STATUS_OUTPUT_TIME:
-                diff = newTime - self.lastPrintTime
-                print "%.1f fps" % (self.iter / diff)
-                self.lastPrintTime = newTime
-                self.iter = 0
+            if DEBUG_LEVEL >= 0:
+                self.iter += 1
+                if newTime - self.lastPrintTime >= STATUS_OUTPUT_TIME:
+                    diff = newTime - self.lastPrintTime
+                    print "%.1f fps" % (self.iter / diff)
+                    self.lastPrintTime = newTime
+                    self.iter = 0
         
             # change the palette every so often
             if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
@@ -83,7 +84,8 @@ class AuroraViz(object):
                 self.drawer.reset()
             
             elif cmd == "set_settings":
-                print "Set settings: %s" % str(data["settings"])
+                if DEBUG_LEVEL >= 1:
+                    print "Set settings: %s" % str(data["settings"])
                 self.drawer.setSettings(data["settings"])
                 self.sendEmpty(data)
                     
@@ -93,7 +95,8 @@ class AuroraViz(object):
                     self.lastPaletteChgTime = time.time()
 
             elif cmd == "set_program":
-                print "Set program: %s" % data["arg"]
+                if DEBUG_LEVEL >= 1:
+                    print "Set program: %s" % data["arg"]
                 self.drawer = self.getNewDrawer(data["arg"], self.drawer.palette)
                 self.sendSettings(data)
 
@@ -123,13 +126,14 @@ class AuroraViz(object):
                 self.sendPrograms(data)
 
             else:
-                print "Unknown command"
+                print "Unknown command: %s" % (cmd_str)
         except Exception, e:
             print "Error processing cmd %s: %s" % (cmd_str, e)
             traceback.print_exc()
 
     def randomizeSettings(self, data):
-        print "Randomizing settings"
+        if DEBUG_LEVEL >= 1:
+            print "Randomizing settings"
         settings = {}
         settingsRanges = self.drawer.getSettingsRanges()
         for setting, (min,max) in settingsRanges.items():

@@ -35,6 +35,9 @@
   #define CLOCK_PIN 2 // data line 1
   #define DATA_PIN 14 // data line 2
   CRGB leds[WIDTH*HEIGHT];
+
+  #define BUFFER_SIZE 2000
+  static byte buffer[BUFFER_SIZE];
 #endif
 
 
@@ -72,20 +75,23 @@ void loop() {
   // expects data sent in R,G,B order
   delay(1);
 
-  while (Serial.available()) {
-    int c = (int)Serial.read();
-    if (c == 255) {
-      if (pix == WIDTH*HEIGHT*3) {
-        digitalWrite(BLINK_PIN, HIGH);
-        delay(1);
-        digitalWrite(BLINK_PIN, LOW);
+//    while (Serial.available()) {
+//      int c = (int)Serial.read();
+    int nbytes = Serial.readBytes((char*)buffer, BUFFER_SIZE);
+    for (int i=0; i<nbytes; i++) {
+      int c = (int)buffer[i];
+      if (c == 255) {
+        if (pix == WIDTH*HEIGHT*3) {
+          digitalWrite(BLINK_PIN, HIGH);
+          delay(1);
+          digitalWrite(BLINK_PIN, LOW);
 
-        FastLED.show();
-        memset(leds, 0, sizeof(leds));
-      }
+          FastLED.show();
+          memset(leds, 0, sizeof(leds));
+        }
 
       pix = 0;
-      break;
+      //break;
     } else {
       leds[pix/3] += (c) << (8*(pix%3));
 

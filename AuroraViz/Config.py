@@ -1,13 +1,13 @@
 
 START_DRAWER = "Halloween" # the drawer to start with on boot
-DEBUG_LEVEL = 3
+DEBUG_LEVEL = 1
 
-FPS = 40    # the desired frames per second
+FPS = 50    # the desired frames per second
 WIDTH = 32  # width of the display
 HEIGHT = 17 # height of the display
 
 GAMMA = 25 # 10x the gamma value used; this cant be changed willynilly; the table must be generated for the given value
-STATUS_OUTPUT_TIME = 15.0 # how often in micros to output the effective FPS
+STATUS_OUTPUT_TIME = 5.0 # how often in micros to output the effective FPS
 
 NUM_PALETTES = 200  # how many palettes exist in the palette array
 PALETTE_SIZE = 1024 # the number of colors to put in each palette

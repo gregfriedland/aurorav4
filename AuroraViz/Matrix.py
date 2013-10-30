@@ -47,7 +47,7 @@ class Matrix(object):
                     pixels = np.concatenate((pixels, self._data[::-1,y,:].ravel()))
                 else:
                     pixels = np.concatenate((pixels, self._data[:,y,:].ravel()))
-            if DEBUG_LEVEL >= 5:
+            if DEBUG_LEVEL >= 3:
                 print "Writing %d bytes over serial; data shape=%s; " % (len(pixels.tostring()), self._data.shape,)
                 print "pixelsOut=%s; pixelsIn=%s" % (pixels[:3], self._data[0,0,:])
 
