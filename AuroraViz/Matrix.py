@@ -16,7 +16,7 @@ class Matrix(object):
         try:
             ports = [port[0] for port in list_ports.comports()]
             print "Found serial ports:  " + " ".join(ports)
-            self._serial = serial.Serial(port[0],baudrate=baud, timeout=0, writeTimeout=0)
+            self._serial = serial.Serial(port[0],baudrate=baud, timeout=0, writeTimeout=1)
             self._serial.flushInput()
             self._serial.flushOutput()
     
@@ -37,6 +37,7 @@ class Matrix(object):
         if self._serial:
             # this slows things down a lot
             if DEBUG_LEVEL >= 5:
+                time.sleep(.1)
                 input = self._serial.readline()
                 if input: print "Serial read: " + input
 
@@ -51,7 +52,12 @@ class Matrix(object):
                 print "pixelsOut=%s; pixelsIn=%s" % (pixels[:3], self._data[0,0,:])
 
             pixels[pixels==255] = 254 # 255 indicates the start of a new block
-            data = pixels.tostring() + chr(255)
+            
+            if DEBUG_LEVEL >= 5:
+                data = pixels.tostring()[:50] + chr(255)
+            else:
+                data = pixels.tostring() + chr(255)
+            
             self._serial.write(data)
 
 

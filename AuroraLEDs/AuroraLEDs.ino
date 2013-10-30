@@ -35,7 +35,6 @@
   #define CLOCK_PIN 2 // data line 1
   #define DATA_PIN 14 // data line 2
   CRGB leds[WIDTH*HEIGHT];
-  uint8_t pixelBuffer[WIDTH*HEIGHT*3];
 #endif
 
 
@@ -46,29 +45,20 @@ void setup() {
   delay(2000);
 
   Serial.begin(115200);
-  //Serial.println("Setup started");
-  //Serial.setTimeout(50);
 
 #if (LED_TYPE==2811)
   leds.begin();
 #else
-  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB>(leds, WIDTH*HEIGHT);
+  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, BGR, DATA_RATE_MHZ(4)>(leds, WIDTH*HEIGHT);
+  memset(leds, 0, sizeof(leds));
 #endif
-  //Serial.println("Setup done");
 }
 
-//static int loop=0;
 static int lastBlinkTime = 0;
 static boolean lastBlinkState = LOW;
 static int pix=0;
 
 void loop() {
-//  if (millis() - lastBlinkTime > 1000) {
-//    lastBlinkState = !lastBlinkState;
-//    digitalWrite(BLINK_PIN, lastBlinkState);
-//    lastBlinkTime = millis();
-//  }
-  
 
 #if (LED_TYPE==2811)
   // FIX: this won't work yet because the data order expected is probably different than the one being sent: check VideoDisplay pde sketch
@@ -79,22 +69,15 @@ void loop() {
   }
   leds.show();
 #else
-  // expects data in R,G,B order
-  delay(5);
-//  
-//  memset(leds, 0, sizeof(leds));
-//  leds[loop] = 0xFF0000;
-//  loop = (loop + 1) % (WIDTH*HEIGHT);
-  
-  while (Serial.available()) {
-    char c = Serial.read();
+  // expects data sent in R,G,B order
+  delay(1);
 
-    //if (pix < 5) { p(c,DEC); p(" "); }
+  while (Serial.available()) {
+    int c = (int)Serial.read();
     if (c == 255) {
-      //Serial.println(pix);
       if (pix == WIDTH*HEIGHT*3) {
         digitalWrite(BLINK_PIN, HIGH);
-        delay(5);
+        delay(1);
         digitalWrite(BLINK_PIN, LOW);
 
         FastLED.show();
@@ -105,25 +88,17 @@ void loop() {
       break;
     } else {
       leds[pix/3] += (c) << (8*(pix%3));
+
+//      // uncomment this to print color data to Serial
+//      if (pix <= 2) { p(c,DEC); p(" "); }
+//      CRGB col = leds[pix/3];
+//      if (pix == 2) {
+//        p(col.r,DEC); p(" "); p(col.g,DEC); p(" "); p(col.b,DEC);
+//        p("\n"); Serial.flush();
+//      }
+
       pix++;
-//      if (pix<25) {
-//        Serial.print(c,DEC); Serial.print(" ");
-//      } else if (pix == 25) {
-//        Serial.println();
-//      }
     }
-    
-//    int count = Serial.readBytes((char *)pixelBuffer, sizeof(pixelBuffer));
-//    Serial.print("Read bytes ("); Serial.print(count); Serial.print("): ");
-//    if (count == sizeof(pixelBuffer)) {
-//      for (int j=0; j<25; j++) {
-//        Serial.print(pixelBuffer[j]); Serial.print(" ");
-//      }
-//      for (int i=0; i<3*WIDTH*HEIGHT; i+=3) {
-//        leds[i/3] = (pixelBuffer[i] << 16) + (pixelBuffer[i+1] << 8) + pixelBuffer[i+2];
-//      }
-//    }
-//    Serial.println();
   }
 #endif
 }
