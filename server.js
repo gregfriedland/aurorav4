@@ -7,8 +7,8 @@ var md5 = require('MD5');
 var zmq = require('zmq');
 
 var socket = zmq.socket('pair')
-socket.connect('tcp://localhost:4242');
-console.log('ZMQ server started on port 4242');
+socket.connect('tcp://localhost:4243');
+console.log('ZMQ server started on port 4243');
 
 var jobCount = 1;
 var jobs = {};
