@@ -1,5 +1,5 @@
 from PIL import Image
-from AuroraViz.Config import DEBUG_LEVEL
+from AuroraViz.Config import DEBUG_LEVEL, OUTPUT_IMAGE
 import numpy as np
 import array
 import serial, time
@@ -26,11 +26,12 @@ class Matrix(object):
             self._serial = None
 
     def update(self):
-        # output data to an image for debugging purposes (runs slowly on RPi)
-        if self._imageIter % 3 == 0: # only writes every 3rd image = ~10fps
-            img = Image.fromarray(self._data).rotate(-90)
-            img.save("public/image.png")
-        self._imageIter += 1
+        if OUTPUT_IMAGE:
+            # output data to an image for debugging purposes (runs slowly on RPi)
+            if self._imageIter % 3 == 0: # only writes every 3rd image = ~10fps
+                img = Image.fromarray(self._data).rotate(-90)
+                img.save("public/image.png")
+            self._imageIter += 1
 
 
         # load the data into an ordered array to send to the strip
