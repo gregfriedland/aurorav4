@@ -3,7 +3,7 @@
 
 import sys, time, random, numpy, os, ast, traceback
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
-from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE
+from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
@@ -47,8 +47,13 @@ class AuroraViz(object):
     def loop(self):
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
-            self.drawer.draw()
-            self.matrix.update()
+            self.lastUpdateTime = time.time()
+
+            with Timer("drawer.draw()", 50) as t:
+                self.drawer.draw()
+            
+            with Timer("matrix.update()", 50) as t:
+                self.matrix.update()
         
             auroraViz.comm.listen(self._processCmd)
             
@@ -66,7 +71,6 @@ class AuroraViz(object):
                 auroraViz.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
                 self.lastPaletteChgTime = newTime
 
-            self.lastUpdateTime = time.time()
 
     def _processCmd(self, cmd_str):
         try:

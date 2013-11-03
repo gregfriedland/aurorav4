@@ -1,6 +1,6 @@
 
 START_DRAWER = "Halloween" # the drawer to start with on boot
-DEBUG_LEVEL = 3
+DEBUG_LEVEL = 1
 OUTPUT_IMAGE = False
 
 FPS = 50    # the desired frames per second
@@ -20,3 +20,38 @@ SERIAL_BAUD_RATE = 115200
 WALL_LEFT_TO_RIGHT = True
 
 DRAWERS = ["Bzr", "AlienBlob", "Halloween"]
+
+
+import time
+
+class Timer:
+    counts = {}
+    sums = {}
+    printCounts = {}
+  
+    def __init__(self, name, printCounts):
+      self.name = name
+      if name not in Timer.counts:
+          Timer.counts[name] = 0
+          Timer.sums[name] = 0
+          Timer.printCounts[name] = printCounts
+      
+    def __enter__(self):
+        self.startTime = time.time()
+        return None
+  
+    def __exit__(self, type, value, traceback):
+        Timer.counts[self.name] += 1
+        Timer.sums[self.name] += time.time() - self.startTime
+
+        if Timer.counts[self.name] == Timer.printCounts[self.name]:
+            print "%s Timer: avg time per call = %.4fs" % \
+                (self.name, Timer.sums[self.name] / Timer.counts[self.name])
+            Timer.sums[self.name] = 0
+            Timer.counts[self.name] = 0
+
+# example
+# with Timer("test", 100) as t:
+#     serial.write("4"*1000)
+
+      
