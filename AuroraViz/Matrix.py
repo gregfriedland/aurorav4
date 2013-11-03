@@ -40,12 +40,13 @@ class Matrix(object):
                 input = self._serial.readline()
                 if input: print "Serial read: " + input
 
-            pixels = np.array([], dtype=np.uint8) # FIX: necessary?
+            pixels = []
             for y in range(self.height):
                 if y % 2 == 1:
-                    pixels = np.concatenate((pixels, self._data[::-1,y,:].ravel()))
+                    pixels += [self._data[::-1,y,:].flatten()]
                 else:
-                    pixels = np.concatenate((pixels, self._data[:,y,:].ravel()))
+                    pixels += [self._data[:,y,:].flatten()]
+            pixels = np.concatenate(pixels)
             if DEBUG_LEVEL >= 3:
                 print "Writing %d bytes over serial; data shape=%s; " % (len(pixels.tostring()), self._data.shape,)
                 print "pixelsOut=%s; pixelsIn=%s; type=%s" % (pixels[:3], self._data[0,0,:], pixels.dtype)
