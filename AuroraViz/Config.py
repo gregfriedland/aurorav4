@@ -1,6 +1,6 @@
 
 START_DRAWER = "Halloween" # the drawer to start with on boot
-DEBUG_LEVEL = 1
+DEBUG_LEVEL = 3
 OUTPUT_IMAGE = False
 
 FPS = 50    # the desired frames per second
