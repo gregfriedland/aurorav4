@@ -73,7 +73,7 @@ void loop() {
   leds.show();
 #else
   // expects data sent in R,G,B order
-  delay(1);
+  //delay(1);
 
 //    while (Serial.available()) {
 //      int c = (int)Serial.read();
@@ -91,7 +91,6 @@ void loop() {
         }
 
       pix = 0;
-      //break;
     } else {
       leds[pix/3] += (c) << (8*(pix%3));
 

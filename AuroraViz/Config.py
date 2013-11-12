@@ -1,7 +1,7 @@
 
-START_DRAWER = "Halloween" # the drawer to start with on boot
+START_DRAWER = "AlienBlob" # the drawer to start with on boot
 DEBUG_LEVEL = 1
-OUTPUT_IMAGE = False
+OUTPUT_IMAGE = True
 
 FPS = 50    # the desired frames per second
 WIDTH = 32  # width of the display
