@@ -16,7 +16,7 @@ class Matrix(object):
         try:
             ports = [port[0] for port in list_ports.comports()]
             print "Found serial ports:  " + " ".join(ports)
-            self._serial = serial.Serial(ports[0])
+            self._serial = serial.Serial("/dev/ttyACM0")
 
             print "Opening serial port: " + self._serial.name
         except serial.serialutil.SerialException, e:
