@@ -81,7 +81,10 @@ Another downside, was that there was a lot of clutter with all the bolts keeping
     1. sudo apt-get install python-dev
     1. sudo pip install cython
     5. sudo pip install pyzmq
-    4. sudo pip install numpy pil pyserial
+    4. sudo pip install numpy pyserial
+    5. sudo apt-get install libjpeg8 libjpeg62-dev libfreetype6 libfreetype6-dev
+    6. Install PIL from [source](http://effbot.org/downloads/#pil) (following [this](http://stackoverflow.com/questions/8479344/pil-encoder-jpeg-not-available) advice if needed)
+
 
 * To start the processes
     1. Compile the C modules: (cd AuroraViz/; python setup.py build_ext --inplace)

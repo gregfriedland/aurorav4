@@ -49,11 +49,11 @@ class AuroraViz(object):
         if newTime - self.lastUpdateTime > self.interval:
             self.lastUpdateTime = time.time()
 
-            with Timer("drawer.draw()", 50) as t:
-                self.drawer.draw()
+            #with Timer("drawer.draw()", 50) as t:
+            self.drawer.draw()
             
-            with Timer("matrix.update()", 50) as t:
-                self.matrix.update()
+            #with Timer("matrix.update()", 50) as t:
+            self.matrix.update()
         
             auroraViz.comm.listen(self._processCmd)
             
