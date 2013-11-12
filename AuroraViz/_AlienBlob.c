@@ -11,12 +11,12 @@
 
 static char module_docstring[] = "This module provides an interface for calculating AlienBlob values";
 static char alienblob_docstring[] = "Calculate AlienBlob values.";
-static double sineTable[360];
+static float sineTable[360];
 
 static void init_noise(void);
 static float noise(float x, float y, float z, int octaves, float decay);
-static void alienblob(int width, int height, int numColors, double zoff, int perlinOctaves,
-               double perlinDecay, double zoom, int *indices);
+static void alienblob(int width, int height, int numColors, float zoff, int perlinOctaves,
+               float perlinDecay, float zoom, int *indices);
 static PyObject *alienblob_wrap(PyObject *self, PyObject *args);
 
 
@@ -41,13 +41,13 @@ PyMODINIT_FUNC init_AlienBlob(void) {
 
 static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   int width, height, numColors, perlinOctaves;
-  double perlinDecay, zoff, zoom;
+  float perlinDecay, zoff, zoom;
   int *indices;
   
   PyObject *indices_obj;
   
   /* Parse the input tuple */
-  if (!PyArg_ParseTuple(args, "iiididdO", &width, &height, &numColors, &zoff, &perlinOctaves,
+  if (!PyArg_ParseTuple(args, "iiififfO", &width, &height, &numColors, &zoff, &perlinOctaves,
                         &perlinDecay, &zoom, &indices_obj))
     return NULL;
   
@@ -69,29 +69,29 @@ static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   Py_XDECREF(indices_arr);
   
   /* Build the output tuple - a dummy value */
-  PyObject *ret = Py_BuildValue("d", 0);
+  PyObject *ret = Py_BuildValue("f", 0);
   return ret;
 }
 
 
 
-static void alienblob(int width, int height, int numColors, double zoff, int perlinOctaves,
-               double perlinDecay, double zoom, int *indices) {
-  double incr = 0.3125;
-  double noiseMult = 7;
-  double multiplier = (1-zoom) + 0.02;
+static void alienblob(int width, int height, int numColors, float zoff, int perlinOctaves,
+               float perlinDecay, float zoom, int *indices) {
+  float incr = 0.3125;
+  float noiseMult = 7;
+  float multiplier = (1-zoom) + 0.02;
 
-  double yy = 0;
+  float yy = 0;
   for (int y = 0; y < height; y++) {
-    double xx = 0;
+    float xx = 0;
     for (int x = 0; x < width; x++) {
-      //double n = pnoise_harmonics(xx*multiplier, yy*multiplier, zoff,
+      //float n = pnoise_harmonics(xx*multiplier, yy*multiplier, zoff,
       //                           perlinOctaves, perlinDecay);
       float n = noise(xx*multiplier, yy*multiplier, zoff, perlinOctaves, perlinDecay);
       
       // use pre-calculated sine results
       int deg = (int) ((n * noiseMult + 4 * PI) * 180 / PI);
-      double h = (sineTable[deg % 360] + 1) / 2;
+      float h = (sineTable[deg % 360] + 1) / 2;
       
       // determine pixel color
       indices[x*height + y] = (int) (h * numColors);
