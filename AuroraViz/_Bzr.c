@@ -11,7 +11,7 @@ static char bzr_docstring[] = "Calculate BZR values.";
 
 
 void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
-         int p, int q, double zoom, double *a, double *b, double *c, int *indices);
+         int p, int q, float zoom, float *a, float *b, float *c, int *indices);
 
 static PyObject *bzr_wrap(PyObject *self, PyObject *args);
 
@@ -32,12 +32,12 @@ PyMODINIT_FUNC init_Bzr(void) {
 
 static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   int state, numStates, width, height, width2, height2, p, q, numColors;
-  double zoom;
+  float zoom;
   PyObject *a_obj,*b_obj,*c_obj;
   PyObject *indices_obj;
   
   /* Parse the input tuple */
-  if (!PyArg_ParseTuple(args, "iiiiiiiiidOOOO", &width, &height, &numColors, &width2, &height2, &state, &numStates, &p, &q, &zoom, &a_obj, &b_obj, &c_obj,  &indices_obj))
+  if (!PyArg_ParseTuple(args, "iiiiiiiiifOOOO", &width, &height, &numColors, &width2, &height2, &state, &numStates, &p, &q, &zoom, &a_obj, &b_obj, &c_obj,  &indices_obj))
     return NULL;
   
   /* Interpret the input objects as numpy arrays. */
@@ -56,9 +56,9 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   }
  
   /* Get pointers to the data as C-types. */
-  double *a = (double*)PyArray_DATA(a_arr);
-  double *b = (double*)PyArray_DATA(b_arr);
-  double *c = (double*)PyArray_DATA(c_arr);
+  float *a = (float*)PyArray_DATA(a_arr);
+  float *b = (float*)PyArray_DATA(b_arr);
+  float *c = (float*)PyArray_DATA(c_arr);
   int *indices = (int*)PyArray_DATA(indices_arr);
 
   bzr(width, height, numColors, width2, height2, state, numStates, p, q, zoom, a, b, c, indices);
@@ -78,11 +78,11 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
 
 
 void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
-         int p, int q, double zoom, double *a, double *b, double *c, int *indices) {
+         int p, int q, float zoom, float *a, float *b, float *c, int *indices) {
   if (state == 0) {
     for (int x=0; x<width2; x++) {
       for (int y=0; y<height2; y++) {
-        double c_a=0, c_b=0, c_c=0;
+        float c_a=0, c_b=0, c_c=0;
 
         for (int i=x-1; i<=x+1; i++) {
           int ii = (i + width2) % width2;
@@ -113,11 +113,11 @@ void bzr(int width, int height, int numColors, int width2, int height2, int stat
     for (int y=0; y<height; y++) {
       int x2 = x * zoom;
       int y2 = y * zoom;
-      double a_p = a[x2 + y2*width2 + width2*height2*p];
-      double a_q = a[x2 + y2*width2 + width2*height2*q];
+      float a_p = a[x2 + y2*width2 + width2*height2*p];
+      float a_q = a[x2 + y2*width2 + width2*height2*q];
       
       // interpolate
-      double a_val = a_p*state/numStates + a_q*(numStates-state)/numStates;
+      float a_val = a_p*state/numStates + a_q*(numStates-state)/numStates;
 //      if (x == 0 && y ==0) {
 //        printf("%d: %.2f -> (%.2f) -> %.2f", state, a_q, a_val, a_p);
 //      }
