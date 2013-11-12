@@ -47,7 +47,7 @@ class AuroraViz(object):
     def loop(self):
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
-            self.lastUpdateTime = time.time()
+            self.lastUpdateTime = newTime
 
             #with Timer("drawer.draw()", 50) as t:
             self.drawer.draw()
