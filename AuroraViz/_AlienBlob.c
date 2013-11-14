@@ -15,6 +15,8 @@ static float sineTable[360];
 
 static void init_noise(void);
 static float noise(float x, float y, float z, int octaves, float decay);
+static float pnoise_harmonics(float x, float y, float z, int octaves, float decay);
+
 static void alienblob(int width, int height, int numColors, float zoff, int perlinOctaves,
                float perlinDecay, float zoom, int *indices);
 static PyObject *alienblob_wrap(PyObject *self, PyObject *args);
@@ -85,9 +87,9 @@ static void alienblob(int width, int height, int numColors, float zoff, int perl
   for (int y = 0; y < height; y++) {
     float xx = 0;
     for (int x = 0; x < width; x++) {
-      float n = pnoise_harmonics(xx*multiplier, yy*multiplier, zoff,
-                                 perlinOctaves, perlinDecay);
-      //float n = noise(xx*multiplier, yy*multiplier, zoff, perlinOctaves, perlinDecay);
+      //float n = pnoise_harmonics(xx*multiplier, yy*multiplier, zoff,
+      //                           perlinOctaves, perlinDecay);
+      float n = noise(xx*multiplier, yy*multiplier, zoff, perlinOctaves, perlinDecay);
       
       // use pre-calculated sine results
       int deg = (int) ((n * noiseMult + 4 * PI) * 180 / PI);
@@ -311,7 +313,7 @@ static float noise(float x, float y, float z, int perlin_octaves, float perlin_a
   return r;
 }
 
-static float noise_fsc(float i) {
+inline float noise_fsc(float i) {
   // using bagel's cosine table instead
   return 0.5f*(1.0f-perlin_cosTable[(int)(i*perlin_PI)%perlin_TWOPI]);
 }
