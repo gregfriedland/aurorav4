@@ -22,6 +22,7 @@
 #define BLINK_PIN 13
 
 #define p(...) Serial.print(__VA_ARGS__)
+#define MIN(a,b) ((a)>(b)?(a):(b))
 
 #if (LED_TYPE==2811)
   #include <OctoWS2811.h>
@@ -36,7 +37,7 @@
   #define DATA_PIN 14 // data line 2
   CRGB leds[WIDTH*HEIGHT];
 
-  #define BUFFER_SIZE 2000
+  #define BUFFER_SIZE 1500
   static byte buffer[BUFFER_SIZE];
 #endif
 
@@ -48,6 +49,7 @@ void setup() {
   delay(2000);
 
   Serial.begin(115200);
+  Serial.setTimeout(0);
 
 #if (LED_TYPE==2811)
   leds.begin();
@@ -55,6 +57,7 @@ void setup() {
   FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, BGR, DATA_RATE_MHZ(4)>(leds, WIDTH*HEIGHT);
   memset(leds, 0, sizeof(leds));
 #endif
+
 }
 
 static int lastBlinkTime = 0;
@@ -72,39 +75,42 @@ void loop() {
   }
   leds.show();
 #else
-  // expects data sent in R,G,B order
-  //delay(1);
+    //int nbytes = Serial.readBytes((char*)buffer, BUFFER_SIZE);
+//    int avail = Serial.available();
+//    Serial.println(avail);
+//    int nbytes = Serial.readBytes((char*)buffer, MIN(avail, BUFFER_SIZE));
 
-//    while (Serial.available()) {
-//      int c = (int)Serial.read();
     int nbytes = Serial.readBytes((char*)buffer, BUFFER_SIZE);
+  
+
     for (int i=0; i<nbytes; i++) {
       int c = (int)buffer[i];
       if (c == 255) {
-        if (pix == WIDTH*HEIGHT*3) {
-          digitalWrite(BLINK_PIN, HIGH);
-          delay(1);
-          digitalWrite(BLINK_PIN, LOW);
-
+//////        if (pix == WIDTH*HEIGHT*3) {
+//          digitalWrite(BLINK_PIN, HIGH);
+//          delay(1);
+//          digitalWrite(BLINK_PIN, LOW);
+//      }
           FastLED.show();
           memset(leds, 0, sizeof(leds));
-        }
-
-      pix = 0;
-    } else {
-      leds[pix/3] += (c) << (8*(pix%3));
-
-//      // uncomment this to print color data to Serial
-//      if (pix <= 2) { p(c,DEC); p(" "); }
-//      CRGB col = leds[pix/3];
-//      if (pix == 2) {
-//        p(col.r,DEC); p(" "); p(col.g,DEC); p(" "); p(col.b,DEC);
-//        p("\n"); Serial.flush();
-//      }
-
-      pix++;
+       }
     }
-  }
+//
+//      pix = 0;
+//    } else {
+//      leds[pix/3] += (c) << (8*(pix%3));
+//
+////      // uncomment this to print color data to Serial
+////      if (pix <= 2) { p(c,DEC); p(" "); }
+////      CRGB col = leds[pix/3];
+////      if (pix == 2) {
+////        p(col.r,DEC); p(" "); p(col.g,DEC); p(" "); p(col.b,DEC);
+////        p("\n"); Serial.flush();
+////      }
+//
+//      pix++;
+//    }
+//  }
 #endif
 }
 

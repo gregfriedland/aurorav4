@@ -16,7 +16,7 @@ class Matrix(object):
         try:
             ports = [port[0] for port in list_ports.comports()]
             print "Found serial ports:  " + " ".join(ports)
-            self._serial = serial.Serial("/dev/ttyACM0")
+            self._serial = serial.Serial(ports[-1])#"/dev/ttyACM0")
 
             print "Opening serial port: " + self._serial.name
         except serial.serialutil.SerialException, e:
@@ -32,23 +32,22 @@ class Matrix(object):
             self._imageIter += 1
 
 
-    def _formatSerialData():
+    def _formatSerialData(self):
         # this slows things down a lot
         if DEBUG_LEVEL >= 5:
             time.sleep(.1)
             input = self._serial.readline()
             if input: print "Serial read: " + input
         
-        pixels = []
+        pixels = np.zeros(WIDTH*HEIGHT, dtype=np.uint8) # []
         for y in range(self.height):
             if y % 2 == 1:
-                pixels += [self._data[::-1,y,:].flatten()]
+                pixels[WIDTH*y:WIDTH*(y+1)] = self._data[::-1,y,:].ravel()
+                #pixels += [self._data[::-1,y,:].flatten()]
             else:
-                pixels += [self._data[:,y,:].flatten()]
-        pixels = np.concatenate(pixels)
-        if DEBUG_LEVEL >= 3:
-            print "Writing %d bytes over serial; data shape=%s; " % (len(pixels.tostring()), self._data.shape,)
-            print "pixelsOut=%s; pixelsIn=%s; type=%s" % (pixels[:3], self._data[0,0,:], pixels.dtype)
+                pixels[WIDTH*y:WIDTH*(y+1)] = self._data[:,y,:].ravel()
+                #pixels += [self._data[:,y,:].flatten()]
+        #pixels = np.concatenate(pixels)
         
         pixels[pixels==255] = 254 # 255 indicates the start of a new block
         
@@ -56,6 +55,9 @@ class Matrix(object):
             data = pixels.tostring()[:50] + chr(255)
         else:
             data = pixels.tostring() + chr(255)
+
+        if DEBUG_LEVEL >= 3:
+            print "Writing %d bytes over serial" % (len(data))
 
         return data
         
