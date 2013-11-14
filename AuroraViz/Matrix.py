@@ -39,13 +39,13 @@ class Matrix(object):
             input = self._serial.readline()
             if input: print "Serial read: " + input
         
-        pixels = np.zeros(WIDTH*HEIGHT, dtype=np.uint8) # []
+        pixels = np.zeros(self.width*self.height, dtype=np.uint8) # []
         for y in range(self.height):
             if y % 2 == 1:
-                pixels[WIDTH*y:WIDTH*(y+1)] = self._data[::-1,y,:].ravel()
+                pixels[self.width*y:self.width*(y+1)] = self._data[::-1,y,:].ravel()
                 #pixels += [self._data[::-1,y,:].flatten()]
             else:
-                pixels[WIDTH*y:WIDTH*(y+1)] = self._data[:,y,:].ravel()
+                pixels[self.width*y:self.width*(y+1)] = self._data[:,y,:].ravel()
                 #pixels += [self._data[:,y,:].flatten()]
         #pixels = np.concatenate(pixels)
         
