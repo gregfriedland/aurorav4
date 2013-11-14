@@ -3,7 +3,7 @@ START_DRAWER = "AlienBlob" # the drawer to start with on boot
 DEBUG_LEVEL = 1
 OUTPUT_IMAGE_FREQ = 10
 
-FPS = 50    # the desired frames per second
+FPS = 35    # the desired frames per second
 WIDTH = 32  # width of the display
 HEIGHT = 17 # height of the display
 
