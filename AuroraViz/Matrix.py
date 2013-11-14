@@ -5,12 +5,17 @@ import array
 import serial, time
 from serial.tools import list_ports
 
+import pyximport; pyximport.install(setup_args={"include_dirs":np.get_include()}, reload_support=True)
+from AuroraViz.DrawUtils import flipPixelRows
+
+END_CHAR = chr(255)
+
 class Matrix(object):
     def __init__(self, width, height, layoutLeftToRight, baud):
         self.width = width
         self.height = height
         self._layout = layoutLeftToRight
-        self._data = np.zeros((width, height, 3), dtype=np.uint8)
+        #self._data = np.zeros((width, height, 3), dtype=np.uint8)
         self._imageIter = 0
         
         try:
@@ -27,7 +32,8 @@ class Matrix(object):
         if OUTPUT_IMAGE_FREQ:
             # output data to an image for debugging purposes (runs slowly on RPi)
             if self._imageIter % OUTPUT_IMAGE_FREQ == 0:
-                img = Image.fromarray(self._data).rotate(-90)
+                data = self._pixels.reshape((self.height, self.width, 3)).swapaxes(0,1)
+                img = Image.fromarray(data).rotate(-90)
                 img.save("public/image.png")
             self._imageIter += 1
 
@@ -39,27 +45,32 @@ class Matrix(object):
             input = self._serial.readline()
             if input: print "Serial read: " + input
         
-        pixels = np.zeros(self.width*self.height*3, dtype=np.uint8) # []
-        pixels = np.swapaxes(self._data, 0, 1).ravel() # order of axes we want in 1D is z,x,y
+        # flip values in alternative rows to account for snaking of the strip
+        # and max values at 254
+        flipPixelRows(self.width, self.height, 254, self._layout, self._pixels)
         
-        for y in range(self.height):
-            if y % 2 == 1:
-                #pixels[self.width*y*3:self.width*(y+1)*3] = self._data[::-1,y,:].ravel()
-                #pixels += [self._data[::-1,y,:].flatten()]
-                start = self.width*y*3
-                end = self.width*(y+1)*3
-                pixels[start:end] = pixels[start:end][::-1]
-#            else:
-#                pixels[self.width*y*3:self.width*(y+1)*3] = self._data[:,y,:].ravel()
-                #pixels += [self._data[:,y,:].flatten()]
-        #pixels = np.concatenate(pixels)
         
-        pixels[pixels==255] = 254 # 255 indicates the start of a new block
+#        pixels = np.zeros(self.width*self.height*3, dtype=np.uint8) # []
+#        pixels = np.swapaxes(self._data, 0, 1).ravel() # order of axes we want in 1D is z,x,y
+
+#        for y in range(self.height):
+#            if y % 2 == 1:
+#                #pixels[self.width*y*3:self.width*(y+1)*3] = self._data[::-1,y,:].ravel()
+#                #pixels += [self._data[::-1,y,:].flatten()]
+#                start = self.width*y*3
+#                end = self.width*(y+1)*3
+#                pixels[start:end] = pixels[start:end][::-1]
+##            else:
+##                pixels[self.width*y*3:self.width*(y+1)*3] = self._data[:,y,:].ravel()
+#                #pixels += [self._data[:,y,:].flatten()]
+#        #pixels = np.concatenate(pixels)
+
+#        pixels[pixels==255] = 254 # 255 indicates the start of a new block
         
         if DEBUG_LEVEL >= 5:
-            data = pixels.tostring()[:50] + chr(255)
+            data = self._pixels.tostring()[:50] + END_CHAR
         else:
-            data = pixels.tostring() + chr(255)
+            data = self._pixels.tostring() + END_CHAR
 
         if DEBUG_LEVEL >= 3:
             print "Writing %d bytes over serial" % (len(data))
@@ -77,8 +88,8 @@ class Matrix(object):
 
 
     # expects data as (width, height, 3) numpy array
-    def set_pixels(self, data):
-        self._data = data.copy()
+    def set_pixels(self, pixels):
+        self._pixels = pixels.copy()
 
     def close(self):
         self._serial.close()
