@@ -39,13 +39,18 @@ class Matrix(object):
             input = self._serial.readline()
             if input: print "Serial read: " + input
         
-        pixels = np.zeros(self.width*self.height, dtype=np.uint8) # []
+        pixels = np.zeros(self.width*self.height*3, dtype=np.uint8) # []
+        pixels = np.swapaxes(self._data, 0, 1).ravel() # order of axes we want in 1D is z,x,y
+        
         for y in range(self.height):
             if y % 2 == 1:
-                pixels[self.width*y:self.width*(y+1)] = self._data[::-1,y,:].ravel()
+                #pixels[self.width*y*3:self.width*(y+1)*3] = self._data[::-1,y,:].ravel()
                 #pixels += [self._data[::-1,y,:].flatten()]
-            else:
-                pixels[self.width*y:self.width*(y+1)] = self._data[:,y,:].ravel()
+                start = self.width*y*3
+                end = self.width*(y+1)*3
+                pixels[start:end] = pixels[start:end][::-1]
+#            else:
+#                pixels[self.width*y*3:self.width*(y+1)*3] = self._data[:,y,:].ravel()
                 #pixels += [self._data[:,y,:].flatten()]
         #pixels = np.concatenate(pixels)
         
