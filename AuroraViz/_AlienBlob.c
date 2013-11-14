@@ -1,9 +1,19 @@
 
+#define PROFILE
+
+#ifndef PROFILE
 #include <Python.h>
-#include <math.h>
 #include <numpy/arrayobject.h>
+#endif
+
+#include <math.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <time.h>
+
+#include <dlfcn.h>
+#include <stdio.h>
+#include <unistd.h>
 
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
@@ -11,6 +21,7 @@
 
 static char module_docstring[] = "This module provides an interface for calculating AlienBlob values";
 static char alienblob_docstring[] = "Calculate AlienBlob values.";
+
 static float sineTable[360];
 
 static void init_noise(void);
@@ -19,8 +30,9 @@ static float pnoise_harmonics(float x, float y, float z, int octaves, float deca
 
 static void alienblob(int width, int height, int numColors, float zoff, int perlinOctaves,
                float perlinDecay, float zoom, int *indices);
-static PyObject *alienblob_wrap(PyObject *self, PyObject *args);
 
+#ifndef PROFILE
+static PyObject *alienblob_wrap(PyObject *self, PyObject *args);
 
 static PyMethodDef module_methods[] = {
   {"alienblob", alienblob_wrap, METH_VARARGS, alienblob_docstring},
@@ -75,7 +87,7 @@ static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   return ret;
 }
 
-
+#endif
 
 static void alienblob(int width, int height, int numColors, float zoff, int perlinOctaves,
                float perlinDecay, float zoom, int *indices) {
@@ -318,3 +330,13 @@ inline float noise_fsc(float i) {
   return 0.5f*(1.0f-perlin_cosTable[(int)(i*perlin_PI)%perlin_TWOPI]);
 }
 
+int main(int argc, void *argv) {
+  init_noise();
+
+  for (int i=0; i<544*30*10 * 10; i++) {
+    noise(5.5, 4.1, 0.2, 4, 0.5);
+    printf(".");
+  }
+  _exit(0);
+  return 0;
+}
