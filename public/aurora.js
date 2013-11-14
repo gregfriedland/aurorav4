@@ -15,7 +15,7 @@ $(document).ready(function() {
           //console.log("Got image: " + data);
         }
       }});
-    setTimeout(updateImage, 100);
+    setTimeout(updateImage, 250);
   }
 
 

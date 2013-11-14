@@ -56,10 +56,17 @@ Another downside, was that there was a lot of clutter with all the bolts keeping
   
 ##### Beagle Bone Black setup
 
-* [Install Ubuntu](http://shrkey.com/setting-up-beaglebone-black-to-boot-off-the-microsd-card/) (not required but made my life easier)
+* [Install Ubuntu 13.04](http://elinux.org/BeagleBoardUbuntu#eMMC:_BeagleBone_Black) (not required but made my life easier)
+
+* Install hostapd and avahi and build tools
+    1. sudo apt-get install hostapd avahi-daemon build-essential
+
+
+
+
 * Install ZeroMQ:
-    1.  wget http://download.zeromq.org/zeromq-4.0.1.tar.gz # or 3.2.3
-    2.  tar xzvf zeromq-4.0.1.tar.gz
+    1. wget http://download.zeromq.org/zeromq-4.0.1.tar.gz # or 3.2.3
+    2. tar xzvf zeromq-4.0.1.tar.gz
     3. cd zeromq-4.0.1/
     4. ./configure
     5. make
@@ -78,15 +85,15 @@ Another downside, was that there was a lot of clutter with all the bolts keeping
 
 
 * Install Python requirements
-    1. sudo apt-get install python-dev
-    1. sudo pip install cython
-    5. sudo pip install pyzmq
-    4. sudo pip install numpy pyserial
+    1. sudo apt-get install python-dev python-pip
+    1. sudo pip install cython pyzmq numpy pyserial
     5. sudo apt-get install libjpeg8 libjpeg62-dev libfreetype6 libfreetype6-dev
     6. Install PIL from [source](http://effbot.org/downloads/#pil) (following [this](http://stackoverflow.com/questions/8479344/pil-encoder-jpeg-not-available) advice if needed)
 
 
-* To start the processes
+* To get AuroraV4 and set it up
+    1. git clone https://bitbucket.org/gregfriedland/aurorav4.git 
     1. Compile the C modules: (cd AuroraViz/; python setup.py build_ext --inplace)
+* To start Aurora
     1. The Visualizer: sudo PYTHONPATH=$PWD python AuroraViz/Aurora.py
     2. The Web server: node server.js
