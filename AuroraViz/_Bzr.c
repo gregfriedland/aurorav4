@@ -11,7 +11,7 @@ static char bzr_docstring[] = "Calculate BZR values.";
 
 
 void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
-         int p, int q, float zoom, double *a, double *b, double *c, int *indices);
+         int p, int q, float zoom, float *a, float *b, float *c, int *indices);
 
 static PyObject *bzr_wrap(PyObject *self, PyObject *args);
 
@@ -41,9 +41,9 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
     return NULL;
   
   /* Interpret the input objects as numpy arrays. */
-  PyObject *a_arr = PyArray_FROM_OTF(a_obj, NPY_DOUBLE, NPY_IN_ARRAY);
-  PyObject *b_arr = PyArray_FROM_OTF(b_obj, NPY_DOUBLE, NPY_IN_ARRAY);
-  PyObject *c_arr = PyArray_FROM_OTF(c_obj, NPY_DOUBLE, NPY_IN_ARRAY);
+  PyObject *a_arr = PyArray_FROM_OTF(a_obj, NPY_FLOAT, NPY_IN_ARRAY);
+  PyObject *b_arr = PyArray_FROM_OTF(b_obj, NPY_FLOAT, NPY_IN_ARRAY);
+  PyObject *c_arr = PyArray_FROM_OTF(c_obj, NPY_FLOAT, NPY_IN_ARRAY);
   PyObject *indices_arr = PyArray_FROM_OTF(indices_obj, NPY_INT, NPY_IN_ARRAY);
   
   /* If that didn't work, throw an exception. */
@@ -56,9 +56,9 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   }
  
   /* Get pointers to the data as C-types. */
-  double *a = (double*)PyArray_DATA(a_arr);
-  double *b = (double*)PyArray_DATA(b_arr);
-  double *c = (double*)PyArray_DATA(c_arr);
+  float *a = (float*)PyArray_DATA(a_arr);
+  float *b = (float*)PyArray_DATA(b_arr);
+  float *c = (float*)PyArray_DATA(c_arr);
   int *indices = (int*)PyArray_DATA(indices_arr);
 
   bzr(width, height, numColors, width2, height2, state, numStates, p, q, zoom, a, b, c, indices);
@@ -78,7 +78,7 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
 
 
 void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
-         int p, int q, float zoom, double *a, double *b, double *c, int *indices) {
+         int p, int q, float zoom, float *a, float *b, float *c, int *indices) {
   if (state == 0) {
     for (int x=0; x<width2; x++) {
       for (int y=0; y<height2; y++) {
