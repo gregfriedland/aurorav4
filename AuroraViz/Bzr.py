@@ -18,9 +18,9 @@ class Bzr(Drawer):
         self.state = 0
         self.lastPos = 0
         self.size = self.width2 * self.height2 * 2
-        self.a = np.zeros(self.size, dtype=np.float32)
-        self.b = np.zeros(self.size, dtype=np.float32)
-        self.c = np.zeros(self.size, dtype=np.float32)
+        self.a = np.zeros(self.size)
+        self.b = np.zeros(self.size)
+        self.c = np.zeros(self.size)
         self._indices = np.zeros((self.width, self.height), dtype=np.int32)
     
     def getSettingsRanges(self):
