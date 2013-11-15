@@ -1,10 +1,12 @@
-
-#include <Python.h>
 #include <math.h>
-#include <numpy/arrayobject.h>
 
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
+
+#ifndef PROFILE
+#include <Python.h>
+#include <numpy/arrayobject.h>
+
 
 static char module_docstring[] = "This module provides an interface for calculating Bzr values";
 static char bzr_docstring[] = "Calculate BZR values.";
@@ -41,9 +43,9 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
     return NULL;
   
   /* Interpret the input objects as numpy arrays. */
-  PyObject *a_arr = PyArray_FROM_OTF(a_obj, NPY_DOUBLE, NPY_IN_ARRAY);
-  PyObject *b_arr = PyArray_FROM_OTF(b_obj, NPY_DOUBLE, NPY_IN_ARRAY);
-  PyObject *c_arr = PyArray_FROM_OTF(c_obj, NPY_DOUBLE, NPY_IN_ARRAY);
+  PyObject *a_arr = PyArray_FROM_OTF(a_obj, NPY_FLOAT, NPY_IN_ARRAY);
+  PyObject *b_arr = PyArray_FROM_OTF(b_obj, NPY_FLOAT, NPY_IN_ARRAY);
+  PyObject *c_arr = PyArray_FROM_OTF(c_obj, NPY_FLOAT, NPY_IN_ARRAY);
   PyObject *indices_arr = PyArray_FROM_OTF(indices_obj, NPY_INT, NPY_IN_ARRAY);
   
   /* If that didn't work, throw an exception. */
@@ -73,20 +75,21 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
   PyObject *ret = Py_BuildValue("d", 0);
   return ret;
 }
-
+#endif
 
 
 
 void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
          int p, int q, float zoom, float *a, float *b, float *c, int *indices) {
+  int x, y, i, j;
   if (state == 0) {
-    for (int x=0; x<width2; x++) {
-      for (int y=0; y<height2; y++) {
+    for (x=0; x<width2; x++) {
+      for (y=0; y<height2; y++) {
         float c_a=0, c_b=0, c_c=0;
 
-        for (int i=x-1; i<=x+1; i++) {
+        for (i=x-1; i<=x+1; i++) {
           int ii = (i + width2) % width2;
-          for (int j=y-1; j<=y+1; j++) {
+          for (j=y-1; j<=y+1; j++) {
             int jj = (j + height2) % height2;
             int ind = ii + jj * width2 + p * width2 * height2;
             c_a += a[ind];
@@ -109,8 +112,8 @@ void bzr(int width, int height, int numColors, int width2, int height2, int stat
     q = 1-q;
   }
   
-  for (int x=0; x<width; x++) {
-    for (int y=0; y<height; y++) {
+  for (x=0; x<width; x++) {
+    for (y=0; y<height; y++) {
       int x2 = x * zoom;
       int y2 = y * zoom;
       float a_p = a[x2 + y2*width2 + width2*height2*p];
@@ -126,5 +129,27 @@ void bzr(int width, int height, int numColors, int width2, int height2, int stat
   }
 }
 
+int main(void) {
+  int width = 32;
+  int height = 17;
+  int numColors = 1024;
+  int width2 = 64;
+  int height2 = 32;
+  int state = 0;
+  int numStates = 5;
+  int p = 0;
+  int q = 1;
+  float zoom = 0.5;
+  float a[width2 * height2 * 2];
+  float b[width2 * height2 * 2];
+  float c[width2 * height2 * 2];
+  int indices[width*height];
+  int i;
+
+  for (i=0; i<30*3; i++) {
+    bzr(width, height, numColors, width2, height2, state, numStates,
+        p, q, zoom, a, b, c, indices);
+  }
+}
 
 

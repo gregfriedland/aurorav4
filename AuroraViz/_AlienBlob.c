@@ -1,7 +1,10 @@
-
 #include <stdio.h>
 
-#define PROFILE
+// leave this line uncommented to remove Python binding code so that this can be built
+// for profiling only.
+// to build: gcc -Wl,--no-as-needed -g -Wall _AlienBlob.c -o alienblob -lprofiler -lm -Wl,--as-needed
+// to run:   CPUPROFILE=/home/ubuntu/aurorav4/AuroraViz/alienblob.prof ./alienblob
+//#define PROFILE
 
 #ifndef PROFILE
 #include <Python.h>
@@ -241,7 +244,6 @@ static float pnoise_harmonics(float x, float y, float z, int octaves, float deca
  Boston, MA  02111-1307  USA
  */
 
-#if 0
 static float noise_fsc(float i);
 
 #define RANDOM() (random() / (float)RAND_MAX)
@@ -336,14 +338,13 @@ static float noise(float x, float y, float z, int perlin_octaves, float perlin_a
   }
   return r;
 }
-#endif
 
 int main(void) {
-  //init_noise();
+  init_noise();
 
   int i;
   for (i=0; i<544*30*10 * 10; i++) {
-    //noise(5.5, 4.1, 0.2, 4, 0.5);
+    noise(5.5, 4.1, 0.2, 4, 0.5);
     printf(".");
   }
   return 0;
