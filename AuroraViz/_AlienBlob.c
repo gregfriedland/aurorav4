@@ -2,8 +2,9 @@
 
 // leave this line uncommented to remove Python binding code so that this can be built
 // for profiling only.
-// to build: gcc -Wl,--no-as-needed -g -Wall _AlienBlob.c -o alienblob -lprofiler -lm -Wl,--as-needed
+// to build: gcc -DPROFILE -Wl,--no-as-needed -g -Wall _AlienBlob.c -o alienblob -lprofiler -lm -Wl,--as-needed
 // to run:   CPUPROFILE=/home/ubuntu/aurorav4/AuroraViz/alienblob.prof ./alienblob
+// to analyze: pprof --list=noise  alienblob alienblob.prof
 //#define PROFILE
 
 #ifndef PROFILE

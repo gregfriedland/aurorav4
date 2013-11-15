@@ -82,16 +82,20 @@ static PyObject *bzr_wrap(PyObject *self, PyObject *args) {
 void bzr(int width, int height, int numColors, int width2, int height2, int state, int numStates,
          int p, int q, float zoom, float *a, float *b, float *c, int *indices) {
   int x, y, i, j;
+  int size2 = width2 * height2;
+  
   if (state == 0) {
     for (x=0; x<width2; x++) {
       for (y=0; y<height2; y++) {
         float c_a=0, c_b=0, c_c=0;
 
         for (i=x-1; i<=x+1; i++) {
-          int ii = (i + width2) % width2;
+          //int ii = (i + width2) % width2;
+          int ind = (i + width2) % width2 + p * size2;
           for (j=y-1; j<=y+1; j++) {
-            int jj = (j + height2) % height2;
-            int ind = ii + jj * width2 + p * width2 * height2;
+            ind += (j + height2) % height2;
+            //int jj = (j + height2) % height2;
+            //int ind = ii + jj * width2 + p * width2 * height2;
             c_a += a[ind];
             c_b += b[ind];
             c_c += c[ind];
@@ -102,7 +106,7 @@ void bzr(int width, int height, int numColors, int width2, int height2, int stat
         c_b /= 8.9;
         c_c /= 8.9;
 
-        int ind = x + y * width2 + q * width2 * height2;
+        int ind = x + y * width2 + q * size2;
         a[ind] = MIN(MAX(c_a + c_a * ( c_b - c_c ), 0), 1);
         b[ind] = MIN(MAX(c_b + c_b * ( c_c - c_a ), 0), 1);
         c[ind] = MIN(MAX(c_c + c_c * ( c_a - c_b ), 0), 1);
@@ -116,8 +120,9 @@ void bzr(int width, int height, int numColors, int width2, int height2, int stat
     for (y=0; y<height; y++) {
       int x2 = x * zoom;
       int y2 = y * zoom;
-      float a_p = a[x2 + y2*width2 + width2*height2*p];
-      float a_q = a[x2 + y2*width2 + width2*height2*q];
+      int ind = x2 + y2*width2;
+      float a_p = a[ind + size2*p];
+      float a_q = a[ind + size2*q];
       
       // interpolate
       float a_val = a_p*state/numStates + a_q*(numStates-state)/numStates;
@@ -146,10 +151,11 @@ int main(void) {
   int indices[width*height];
   int i;
 
-  for (i=0; i<30*3; i++) {
+  for (i=0; i<30*30; i++) {
     bzr(width, height, numColors, width2, height2, state, numStates,
         p, q, zoom, a, b, c, indices);
   }
+  return 0;
 }
 
 
