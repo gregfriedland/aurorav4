@@ -49,6 +49,9 @@ def flipPixelRows(unsigned int width, unsigned int height, np.uint8_t maxVal, np
                 tmp = pixels[x+y*width];
                 pixels[x+y*width] = pixels[(width-1-x)+y*width];
                 pixels[(width-1-x)+y*width] = tmp;
+#                tmp = pixels[x*height+y];
+#                pixels[x*height+y] = pixels[(width-1-x)*height+y];
+#                pixels[(width-1-x)*height+y] = tmp;
 
     for i in range(width*height*3):
         if pixels[i] > maxVal: pixels[i] = maxVal
