@@ -1,4 +1,6 @@
 
+#include <stdio.h>
+
 #define PROFILE
 
 #ifndef PROFILE
@@ -12,7 +14,6 @@
 #include <time.h>
 
 #include <dlfcn.h>
-#include <stdio.h>
 #include <unistd.h>
 
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
@@ -45,11 +46,12 @@ PyMODINIT_FUNC init_AlienBlob(void) {
   if (m == NULL)
     return;
   
-  /* Load `numpy` functionality. */
+  // Load `numpy` functionality.
   import_array();
 
   init_noise();
-  for (int i = 0; i < 360; i ++) sineTable[i] = sin(i * PI / 180);
+  int i;
+  for (i = 0; i < 360; i ++) sineTable[i] = sin(i * PI / 180);
 }
 
 
@@ -60,29 +62,29 @@ static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   
   PyObject *indices_obj;
   
-  /* Parse the input tuple */
+  // Parse the input tuple
   if (!PyArg_ParseTuple(args, "iiififfO", &width, &height, &numColors, &zoff, &perlinOctaves,
                         &perlinDecay, &zoom, &indices_obj))
     return NULL;
   
-  /* Interpret the input objects as numpy arrays. */
+  // Interpret the input objects as numpy arrays.
   PyObject *indices_arr = PyArray_FROM_OTF(indices_obj, NPY_INT, NPY_IN_ARRAY);
   
-  /* If that didn't work, throw an exception. */
+  // If that didn't work, throw an exception.
   if (indices_arr == NULL) {
     Py_XDECREF(indices_arr);
     return NULL;
   }
   
-  /* Get pointers to the data as C-types. */
+  // Get pointers to the data as C-types.
   indices = (int*)PyArray_DATA(indices_arr);
   
   alienblob(width, height, numColors, zoff, perlinOctaves, perlinDecay, zoom, indices);
   
-  /* Clean up. */
+  // Clean up.
   Py_XDECREF(indices_arr);
   
-  /* Build the output tuple - a dummy value */
+  // Build the output tuple - a dummy value
   PyObject *ret = Py_BuildValue("f", 0);
   return ret;
 }
@@ -95,10 +97,11 @@ static void alienblob(int width, int height, int numColors, float zoff, int perl
   float noiseMult = 7;
   float multiplier = (1-zoom) + 0.02;
 
+  int y, x;
   float yy = 0;
-  for (int y = 0; y < height; y++) {
+  for (y = 0; y < height; y++) {
     float xx = 0;
-    for (int x = 0; x < width; x++) {
+    for (x = 0; x < width; x++) {
       //float n = pnoise_harmonics(xx*multiplier, yy*multiplier, zoff,
       //                           perlinOctaves, perlinDecay);
       float n = noise(xx*multiplier, yy*multiplier, zoff, perlinOctaves, perlinDecay);
@@ -120,7 +123,7 @@ static void alienblob(int width, int height, int numColors, float zoff, int perl
 
 
 
-
+#if 0
 /*
  Ken Perlins improved noise   -  http://mrl.nyu.edu/~perlin/noise/
  C-port:  http://www.fundza.com/c4serious/noise/perlin/perlin.html
@@ -197,7 +200,8 @@ static float pnoise_harmonics(float x, float y, float z, int octaves, float deca
   float scale = 0;
   float result = 0;
   float decay2 = 1;
-  for (int i=0; i<octaves; i++ ) {
+  int i;
+  for (i=0; i<octaves; i++ ) {
     scale += decay2;
     result += pnoise(x, y, z) * decay2;
     decay2 *= decay;
@@ -207,7 +211,7 @@ static float pnoise_harmonics(float x, float y, float z, int octaves, float deca
   
   return result / scale;
 }
-
+#endif
 
 
 
@@ -237,6 +241,7 @@ static float pnoise_harmonics(float x, float y, float z, int octaves, float deca
  Boston, MA  02111-1307  USA
  */
 
+#if 0
 static float noise_fsc(float i);
 
 #define RANDOM() (random() / (float)RAND_MAX)
@@ -264,15 +269,21 @@ static void init_noise(void) {
   perlin_TWOPI = perlin_PI = SINCOS_LENGTH;
   perlin_PI >>= 1;
   
-  for (int i = 0; i < SINCOS_LENGTH; i++) {
+  int i;
+  for (i = 0; i < SINCOS_LENGTH; i++) {
     sinLUT[i] = (float) sin(i * DEG_TO_RAD * SINCOS_PRECISION);
     cosLUT[i] = (float) cos(i * DEG_TO_RAD * SINCOS_PRECISION);
   }
   perlin_cosTable = cosLUT;
   
-  for (int i = 0; i < PERLIN_SIZE + 1; i++) {
+  for (i = 0; i < PERLIN_SIZE + 1; i++) {
     perlin[i] = RANDOM(); //perlinRandom.nextFloat(); //(float)Math.random();
   }
+}
+
+inline float noise_fsc(float i) {
+  // using bagel's cosine table instead
+  return 0.5f*(1.0f-perlin_cosTable[(int)(i*perlin_PI)%perlin_TWOPI]);
 }
 
 static float noise(float x, float y, float z, int perlin_octaves, float perlin_amp_falloff) {
@@ -291,7 +302,8 @@ static float noise(float x, float y, float z, int perlin_octaves, float perlin_a
   
   float n1,n2,n3;
   
-  for (int i=0; i<perlin_octaves; i++) {
+  int i;
+  for (i=0; i<perlin_octaves; i++) {
     int of=xi+(yi<<PERLIN_YWRAPB)+(zi<<PERLIN_ZWRAPB);
     
     rxf=noise_fsc(xf);
@@ -324,19 +336,15 @@ static float noise(float x, float y, float z, int perlin_octaves, float perlin_a
   }
   return r;
 }
+#endif
 
-inline float noise_fsc(float i) {
-  // using bagel's cosine table instead
-  return 0.5f*(1.0f-perlin_cosTable[(int)(i*perlin_PI)%perlin_TWOPI]);
-}
+int main(void) {
+  //init_noise();
 
-int main(int argc, void *argv) {
-  init_noise();
-
-  for (int i=0; i<544*30*10 * 10; i++) {
-    noise(5.5, 4.1, 0.2, 4, 0.5);
+  int i;
+  for (i=0; i<544*30*10 * 10; i++) {
+    //noise(5.5, 4.1, 0.2, 4, 0.5);
     printf(".");
   }
-  _exit(0);
   return 0;
 }
