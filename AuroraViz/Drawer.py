@@ -56,7 +56,8 @@ class Drawer(object):
         """ 
         rgbs has shape (width,height,3) with values corresponding to rgb
         """
-        assert(rgbs.shape == (self.width, self.height,3))
+#        self.matrix.set_pixels(rgbs)
+#        assert(rgbs.shape == (self.width, self.height,3))
         self._pixels = rgbs.swap_axes(0,1).ravel()
         self.matrix.set_pixels(self._pixels)
 
