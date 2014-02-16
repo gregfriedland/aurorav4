@@ -1,11 +1,11 @@
 
 START_DRAWER = "Bzr" # the drawer to start with on boot
 DEBUG_LEVEL = 1
-OUTPUT_IMAGE_FREQ = 10
+OUTPUT_IMAGE_FREQ = 15 # how many frames to wait between outputting images to disk
 
 FPS = 35    # the desired frames per second
 WIDTH = 32  # width of the display
-HEIGHT = 17 # height of the display
+HEIGHT = 18 # height of the display
 
 GAMMA = 25 # 10x the gamma value used; this cant be changed willynilly; the table must be generated for the given value
 STATUS_OUTPUT_TIME = 5.0 # how often in micros to output the effective FPS

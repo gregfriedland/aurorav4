@@ -18,7 +18,7 @@
 
 #define LED_TYPE 2801
 #define WIDTH 32
-#define HEIGHT 17
+#define HEIGHT 18
 #define BLINK_PIN 13
 
 #define p(...) Serial.print(__VA_ARGS__)
@@ -54,7 +54,7 @@ void setup() {
 #if (LED_TYPE==2811)
   leds.begin();
 #else
-  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, BGR, DATA_RATE_MHZ(4)>(leds, WIDTH*HEIGHT);
+  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB, DATA_RATE_MHZ(4)>(leds, WIDTH*HEIGHT);
   memset(leds, 0, sizeof(leds));
 #endif
 
@@ -80,25 +80,21 @@ void loop() {
 //    Serial.println(avail);
 //    int nbytes = Serial.readBytes((char*)buffer, MIN(avail, BUFFER_SIZE));
 
-    int nbytes = Serial.readBytes((char*)buffer, BUFFER_SIZE);
-  
+  int nbytes = Serial.readBytes((char*)buffer, BUFFER_SIZE);
 
-    for (int i=0; i<nbytes; i++) {
-      int c = (int)buffer[i];
-      if (c == 255) {
-//////        if (pix == WIDTH*HEIGHT*3) {
-//          digitalWrite(BLINK_PIN, HIGH);
-//          delay(1);
-//          digitalWrite(BLINK_PIN, LOW);
-//      }
-          FastLED.show();
-          memset(leds, 0, sizeof(leds));
-       }
-    }
-//
-//      pix = 0;
-//    } else {
-//      leds[pix/3] += (c) << (8*(pix%3));
+
+  for (int i=0; i<nbytes; i++) {
+    int c = (int)buffer[i];
+    if (c == 255) {
+        digitalWrite(BLINK_PIN, HIGH);
+        delayMicroseconds(100);
+        digitalWrite(BLINK_PIN, LOW);
+        FastLED.show();
+        memset(leds, 0, sizeof(leds));
+
+        pix = 0;
+    } else {
+      leds[pix/3] += (c) << (8*(pix%3));
 //
 ////      // uncomment this to print color data to Serial
 ////      if (pix <= 2) { p(c,DEC); p(" "); }
@@ -106,11 +102,11 @@ void loop() {
 ////      if (pix == 2) {
 ////        p(col.r,DEC); p(" "); p(col.g,DEC); p(" "); p(col.b,DEC);
 ////        p("\n"); Serial.flush();
-////      }
+//      }
 //
-//      pix++;
-//    }
-//  }
+      pix++;
+    }
+  }
 #endif
 }
 
