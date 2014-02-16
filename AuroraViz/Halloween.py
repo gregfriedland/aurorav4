@@ -10,7 +10,7 @@ class Halloween(Drawer):
   
   def __init__(self, matrix, palette):
     super(Halloween, self).__init__(matrix, palette)
-    self.settings = {"Speed": 20, "ColorCycling":10, "Zoom": 70}
+    self.settings = {"Speed": 20, "ColorCycling":0, "Zoom": 70}
     self._indices = np.zeros((matrix.width, matrix.height), dtype=np.int32)
   
   def getSettingsRanges(self):
@@ -30,8 +30,17 @@ class Halloween(Drawer):
   def draw(self):
     super(Halloween, self).draw()
     
-    gradient = np.arange(0,self.getNumColors(),self.getNumColors()/self.width)
-    for y in range(self.height):
-      self._indices[:,y] = gradient
+#    gradient = np.arange(0,self.getNumColors(),self.getNumColors()/self.width)
+#    for y in range(self.height):
+#      self._indices[:,y] = gradient
+#
+#    self.setColorsByIndex(self._indices)
 
-    self.setColorsByIndex(self._indices)
+    rgbs = np.zeros((self.width, self.height, 3), dtype=np.uint8)
+    n = 40
+    for i in range(n):
+      rgbs[i%self.width, i/self.width, 0] = 254
+
+    self.setColorsByRGB(rgbs)
+    
+    

@@ -47,7 +47,7 @@ class Drawer(object):
         """ 
         rgbs has shape (width,height,3) with values corresponding to rgb
         """
-        self._pixels = rgbs.swap_axes(0,1).ravel()
+        self._pixels = rgbs.swapaxes(0,1).ravel()
         self.matrix.set_pixels(self._pixels)
 
 

@@ -1,5 +1,5 @@
 
-START_DRAWER = "AlienBlob" # the drawer to start with on boot
+START_DRAWER = "Halloween" # the drawer to start with on boot
 DEBUG_LEVEL = 1
 OUTPUT_IMAGE_FREQ = 15
 
