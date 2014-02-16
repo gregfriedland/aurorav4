@@ -43,12 +43,13 @@ def flipPixelRows(unsigned int width, unsigned int height, np.uint8_t maxVal, np
     cdef np.uint8_t tmp
     
     for y in range(height):
-        if (layout == 0 and y % 2 == 0) or (layout != 0 and y % 2 == 1):
-            # flip
-            for x in range(width/2):
-                tmp = pixels[x+y*width];
-                pixels[x+y*width] = pixels[(width-1-x)+y*width];
-                pixels[(width-1-x)+y*width] = tmp;
+        for z in range(3):
+            if (layout == 0 and y % 2 == 0) or (layout != 0 and y % 2 == 1):
+              # flip
+                for x in range(width/2):
+                    tmp = pixels[x*3+y*width*3+z];
+                    pixels[x*3+y*width*3+z] = pixels[(width-1-x)*3+y*width*3+z];
+                    pixels[(width-1-x)*3+y*width*3+z] = tmp;
 
     for i in range(width*height*3):
         if pixels[i] > maxVal: pixels[i] = maxVal

@@ -47,8 +47,12 @@ class Matrix(object):
         
         # flip values in alternative rows to account for snaking of the strip
         # and max values at 254
+#        for i in range(125): print self._pixels[i],
+#        print
         flipPixelRows(self.width, self.height, 254, self._layout, self._pixels)
-        
+#        for i in range(125): print self._pixels[i],
+#        print
+
         if DEBUG_LEVEL >= 5:
             data = self._pixels.tostring()[:50] + END_CHAR
         else:
@@ -57,6 +61,11 @@ class Matrix(object):
         if DEBUG_LEVEL >= 3:
             print "Writing %d bytes over serial" % (len(data))
 
+        print self._pixels.reshape(self.height, self.width, 3)[0:2,:,:]
+#        print type(data), len(data)
+#        for i in range(120):
+#            print ord(data[i]),
+#        print
         return data
         
 
@@ -64,8 +73,8 @@ class Matrix(object):
         self._writeImage()
 
         # load the data into an ordered array to send to the strip
+        data = self._formatSerialData()
         if self._serial:
-            data = self._formatSerialData()
             self._serial.write(data)
 
 

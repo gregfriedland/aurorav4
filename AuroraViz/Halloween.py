@@ -40,6 +40,8 @@ class Halloween(Drawer):
     n = 40
     for i in range(n):
       rgbs[i%self.width, i/self.width, 0] = 254
+      #rgbs[i%self.width, i/self.width, 1] = 2
+      #rgbs[i%self.width, i/self.width, 2] = 3
 
     self.setColorsByRGB(rgbs)
     
