@@ -68,7 +68,7 @@ class AuroraViz(object):
         
             # change the settings every so often
             if newTime - self.lastSettingsChgTime > SETTINGS_DURATION:
-                self.randomizeSettings(data)
+                self.randomizeSettings()
 #                auroraViz.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
 #                self.lastPaletteChgTime = newTime
 
@@ -123,8 +123,9 @@ class AuroraViz(object):
 #                # do something
 
             elif cmd == "randomize_settings":
-                self.randomizeSettings(data)
-                
+                self.randomizeSettings()
+                self.sendSettings(data)
+            
             elif cmd == "get_settings":
                 self.sendSettings(data)
                 
@@ -137,7 +138,7 @@ class AuroraViz(object):
             print "Error processing cmd %s: %s" % (cmd_str, e)
             traceback.print_exc()
 
-    def randomizeSettings(self, data):
+    def randomizeSettings(self):
         if DEBUG_LEVEL >= 1:
             print "Randomizing settings"
         settings = {}
@@ -148,7 +149,6 @@ class AuroraViz(object):
         self.drawer.setSettings(settings)
         self.drawer.reset()
         
-        self.sendSettings(data)
         lastSettingsChgTime = time.time()
     
     # send the current settings values back to the controller
