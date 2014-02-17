@@ -3,7 +3,7 @@
 
 import sys, time, random, numpy, os, ast, traceback
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
-from AuroraViz.Config import PALETTE_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
+from AuroraViz.Config import SETTINGS_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
@@ -20,7 +20,7 @@ class AuroraViz(object):
         self.drawer = self.getNewDrawer(START_DRAWER, palette)
         #self.sendSettings()
     
-        self.lastPaletteChgTime = time.time()
+        self.lastSettingsChgTime = time.time()
         self.lastPrintTime = time.time()
         self.lastUpdateTime = time.time()
         self.interval = 1.0 / FPS
@@ -66,10 +66,11 @@ class AuroraViz(object):
                     self.lastPrintTime = newTime
                     self.iter = 0
         
-            # change the palette every so often
-            if newTime - self.lastPaletteChgTime > PALETTE_DURATION:
-                auroraViz.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
-                self.lastPaletteChgTime = newTime
+            # change the settings every so often
+            if newTime - self.lastSettingsChgTime > SETTINGS_DURATION:
+                self.randomizeSettings(data)
+#                auroraViz.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
+#                self.lastPaletteChgTime = newTime
 
 
     def _processCmd(self, cmd_str):
@@ -96,7 +97,8 @@ class AuroraViz(object):
                 paletteIndex = int(data["settings"]["Palette"])
                 if paletteIndex != self.drawer.palette.getIndex():
                     self.drawer.palette.load(paletteIndex % NUM_PALETTES)
-                    self.lastPaletteChgTime = time.time()
+                
+                self.lastSettingsChgTime = time.time()
 
             elif cmd == "set_program":
                 if DEBUG_LEVEL >= 1:
@@ -147,6 +149,7 @@ class AuroraViz(object):
         self.drawer.reset()
         
         self.sendSettings(data)
+        lastSettingsChgTime = time.time()
     
     # send the current settings values back to the controller
     def sendSettings(self, data):

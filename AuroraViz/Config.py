@@ -12,7 +12,7 @@ STATUS_OUTPUT_TIME = 5.0 # how often in micros to output the effective FPS
 
 NUM_PALETTES = 200  # how many palettes exist in the palette array
 PALETTE_SIZE = 1024 # the number of colors to put in each palette
-PALETTE_DURATION = 15.0 # how often to change the palette
+SETTINGS_DURATION = 30.0 # how often to change the palette
 
 SERVER_PORT = 4243
 COMM_LISTEN_TIMEOUT_MS = 0
