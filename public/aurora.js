@@ -191,5 +191,5 @@ $(document).ready(function() {
   /////////////// Start things off //////////////////
   createUI();
   getSettings();
-  updateImage();
+  //updateImage();
 });
