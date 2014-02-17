@@ -39,7 +39,7 @@ def flipPixelRows(unsigned int width, unsigned int height, np.uint8_t maxVal, np
                   np.ndarray[np.uint8_t, ndim=1] pixels):
     assert pixels.shape[0] == width*height*3
 
-    cdef unsigned int x, y, i
+    cdef unsigned int x, y, i, z
     cdef np.uint8_t tmp
     
     for y in range(height):

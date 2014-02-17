@@ -3,7 +3,7 @@ START_DRAWER = "Bzr" # the drawer to start with on boot
 DEBUG_LEVEL = 1
 OUTPUT_IMAGE_FREQ = 15
 
-FPS = 100    # the desired frames per second
+FPS = 40    # the desired frames per second
 WIDTH = 32  # width of the display
 HEIGHT = 18 # height of the display
 

@@ -80,8 +80,8 @@ app.get('/image', function(req, res) {
 });
          
 
-server = app.listen(8080);
-console.log('Express started on port 8080');
+server = app.listen(80);
+console.log('Express started on port 80');
 
 process.on('SIGINT', function() {
   server.close();
