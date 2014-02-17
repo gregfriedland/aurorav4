@@ -11,9 +11,9 @@ class Bzr(Drawer):
 
     def __init__(self, matrix, palette):
         super(Bzr, self).__init__(matrix, palette)
-        self.settings = {"Speed":80, "ColorCycling":10, "Zoom": 63}
-        self.width2 = matrix.width*2
-        self.height2 = matrix.height*2
+        self.settings = {"Speed":100, "ColorCycling":10, "Zoom": 63}
+        self.width2 = int(matrix.width*1.8)
+        self.height2 = int(matrix.height*1.8)
     
         self.state = 0
         self.lastPos = 0

@@ -1,7 +1,7 @@
 
-START_DRAWER = "Bzr" # the drawer to start with on boot
+START_DRAWER = "AlienBlob" # the drawer to start with on boot
 DEBUG_LEVEL = 1
-OUTPUT_IMAGE_FREQ = 15
+OUTPUT_IMAGE_FREQ = 0
 
 FPS = 40    # the desired frames per second
 WIDTH = 32  # width of the display
