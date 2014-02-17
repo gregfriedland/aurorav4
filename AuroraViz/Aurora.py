@@ -149,7 +149,7 @@ class AuroraViz(object):
         self.drawer.setSettings(settings)
         self.drawer.reset()
         
-        lastSettingsChgTime = time.time()
+        self.lastSettingsChgTime = time.time()
     
     # send the current settings values back to the controller
     def sendSettings(self, data):
