@@ -55,16 +55,24 @@ static PyObject *alienblob_wrap(PyObject *self, PyObject *args) {
   PyObject *palR_arr = PyArray_FROM_OTF(indices_obj, NPY_UINT8, NPY_IN_ARRAY);
   PyObject *palG_arr = PyArray_FROM_OTF(indices_obj, NPY_UINT8, NPY_IN_ARRAY);
   PyObject *palB_arr = PyArray_FROM_OTF(indices_obj, NPY_UINT8, NPY_IN_ARRAY);
-  PyObject *pixels_arr = PyArray_FROM_OTF(indices_obj, NPY_UINT8, NPY_IN_ARRAY);
+  PyObject *pixels_arr = PyArray_FROM_OTF(indices_obj, NPY_UINT8, NPY_OUT_ARRAY);
   
   /* If that didn't work, throw an exception. */
-  if (indices_arr == NULL) {
+  if (indices_arr == NULL || palR_arr == NULL || palG_arr == NULL || palB_arr == NULL || pixels_arr == NULL) {
     Py_XDECREF(indices_arr);
+    Py_XDECREF(palR_arr);
+    Py_XDECREF(palG_arr);
+    Py_XDECREF(palB_arr);
+    Py_XDECREF(pixels_arr);
     return NULL;
   }
   
   /* Get pointers to the data as C-types. */
   indices = (int*)PyArray_DATA(indices_arr);
+  palR = (int*)PyArray_DATA(indices_arr);
+  palG = (int*)PyArray_DATA(indices_arr);
+  palB = (int*)PyArray_DATA(indices_arr);
+  pixels = (int*)PyArray_DATA(indices_arr);
   
   alienblob(width, height, numColors, zoff, perlinOctaves, perlinDecay, zoom, indices);
   

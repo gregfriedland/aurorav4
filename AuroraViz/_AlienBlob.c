@@ -109,11 +109,9 @@ static void alienblob(int width, int height, int numColors, float zoff, int perl
       //float n = pnoise_harmonics(xx*multiplier, yy*multiplier, zoff,
       //                           perlinOctaves, perlinDecay);
       float n = noise(xx*multiplier, yy*multiplier, zoff, perlinOctaves, perlinDecay);
-      //if (x==0 && y==0) printf("%.3f ", n);
-      float h = n;
       // use pre-calculated sine results
-      //int deg = (int) ((n * noiseMult + 4 * PI) * 180 / PI);
-      //float h = (sineTable[deg % 360] + 1) / 2;
+      int deg = (int) ((n * noiseMult + 4 * PI) * 180 / PI);
+      float h = (sineTable[deg % 360] + 1) / 2;
       
       // determine pixel color
       indices[x*height + y] = (int) (h * numColors);
