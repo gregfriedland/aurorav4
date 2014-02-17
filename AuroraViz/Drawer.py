@@ -39,6 +39,7 @@ class Drawer(object):
         """
         assert(indices.shape == (self.width, self.height))
         
+        indices = (indices + int(self.colorIndex)) % self.getNumColors()
         getLEDValsFromIndices(indices, self.palette.r, self.palette.g, self.palette.b, self._pixels)
         self.matrix.set_pixels(self._pixels)
 
