@@ -54,7 +54,7 @@ void setup() {
 #if (LED_TYPE==2811)
   leds.begin();
 #else
-  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, RGB, DATA_RATE_MHZ(4)>(leds, WIDTH*HEIGHT);
+  FastLED.addLeds<WS2801, DATA_PIN, CLOCK_PIN, BRG, DATA_RATE_MHZ(4)>(leds, WIDTH*HEIGHT);
   memset(leds, 0, sizeof(leds));
 #endif
 
