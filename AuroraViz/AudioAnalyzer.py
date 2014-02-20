@@ -1,0 +1,89 @@
+import AudioAnalyzer
+import numpy
+
+def chunks(l, n):
+  """ Yield successive n-sized chunks from l.
+    """
+  for i in xrange(0, len(l), n):
+    yield l[i:i+n]
+
+
+class AudioAnalyzer(object):
+  def __init__(self, frameSize=2048, sampleRate=44100):
+    self.stream = None
+    self.streamData = None
+    self.frameSize = frameSize
+    self.sampleRate = sampleRate
+  
+  
+  def start(self):
+    p = pyaudio.PyAudio()
+    self.stream = p.open(format=pyaudio.paInt16,channels=1,rate=self.sampleRate,input=True,frames_per_buffer=self.frameSize,
+                         stream_callback=lambda id,fc,ti,f: self.callback(id,fc,ti,f))
+  
+  
+  def callback(self, in_data, frame_count, time_info, flags):
+    if flags != 0:
+      if flags & pyaudio.paInputOverflow:   print "Input Overflow"
+      if flags & pyaudio.paInputUnderflow:  print "Input Underflow"
+      if flags & pyaudio.paOutputOverflow:  print "Output Overflow"
+      if flags & pyaudio.paOutputUnderflow: print "Output Underflow"
+      if flags & pyaudio.paPrimingOutput:   print "Priming Output"
+    
+    self.streamData = numpy.fromstring(in_data,dtype=numpy.int16)
+    
+    return (self.streamData, pyaudio.paContinue)
+  
+  
+  def stop(self):
+    self.stream.close()
+  
+  
+  def hasNewData(self):
+    return self.streamData is not None
+  
+  
+  def calcFFT(self):
+    while not self.hasNewData(): time.sleep(0.001)
+    
+    self.fftFreqs = numpy.fft.rfftfreq(self.frameSize, 1.0/self.sampleRate)
+    fft = numpy.fft.rfft(self.streamData)/self.frameSize
+    self.fft = numpy.real(fft)**2 + numpy.imag(fft)**2
+    
+    streamData = self.streamData
+    self.streamData = None
+    return streamData
+  
+  
+  def getEnergies(self, numBands=20, logScale=True):
+    freqs = numpy.zeros(numBands, dtype=numpy.float)
+    energies = numpy.zeros(numBands, dtype=numpy.float)
+    n = len(self.fft)
+    
+    if not logScale:
+      bandWidth = int(numpy.ceil(float(n)/numBands))
+      for i, channels in enumerate(chunks(range(n), bandWidth)):
+        energies[i] = self.fft.take(channels).sum() / len(channels)
+        freqs[i] = numpy.median(self.fftFreqs.take(channels))
+    
+    else:
+      # logbandwidth = log2(1024)/20 = 10/20 = 1/2
+      # 2^0.5 = 1.4, 2^1=2, 2^1.5=2.8, 2^2=4
+      logBandWidth = numpy.log2(n) / numBands
+      channelsPerBand = numpy.array([numpy.power(2,logBandWidth*i) for i in range(numBands)])
+      channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
+      
+      currChannel = 0
+      for i in range(numBands):
+        channelsThisBand = max(1, int(round(channelsPerBand[i])))
+        endChannel = min(currChannel + channelsThisBand, n)
+        channels = range(currChannel, endChannel)
+        #print "log: bandwidth=%.2f; band=%d; %d fft channels = %s" % (logBandWidth, i, channelsThisBand, channels)
+        energies[i] = self.fft.take(channels).sum() / len(channels)
+        
+        freqs[i] = numpy.median(self.fftFreqs.take(channels))
+        
+        currChannel = endChannel
+    
+    return freqs, energies
+
