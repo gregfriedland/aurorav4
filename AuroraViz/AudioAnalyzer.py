@@ -1,5 +1,8 @@
-import AudioAnalyzer
+import pyaudio
 import numpy
+import time
+from sklearn.decomposition import PCA
+
 
 def chunks(l, n):
   """ Yield successive n-sized chunks from l.
@@ -9,11 +12,15 @@ def chunks(l, n):
 
 
 class AudioAnalyzer(object):
-  def __init__(self, frameSize=2048, sampleRate=44100):
+  def __init__(self, frameSize=1024, sampleRate=44100, energyHistSize=50):
     self.stream = None
     self.streamData = None
     self.frameSize = frameSize
     self.sampleRate = sampleRate
+  
+    self.energyHistSize = energyHistSize
+    self.energyHist = numpy.zeros((frameSize/2+1, energyHistSize), numpy.float) * numpy.nan # (energies, time)
+    self.energyHistIndex = 0
   
   
   def start(self):
@@ -50,12 +57,17 @@ class AudioAnalyzer(object):
     fft = numpy.fft.rfft(self.streamData)/self.frameSize
     self.fft = numpy.real(fft)**2 + numpy.imag(fft)**2
     
+    self.energyHistIndex = (self.energyHistIndex + 1) % self.energyHistSize
+    self.energyHist[:, self.energyHistIndex] = self.fft
+    
     streamData = self.streamData
     self.streamData = None
     return streamData
   
   
-  def getEnergies(self, numBands=20, logScale=True):
+  def getEnergies(self, numBands=None, logScale=True):
+    if numBands == None: numBands = len(self.fft)
+    
     freqs = numpy.zeros(numBands, dtype=numpy.float)
     energies = numpy.zeros(numBands, dtype=numpy.float)
     n = len(self.fft)
@@ -87,3 +99,14 @@ class AudioAnalyzer(object):
     
     return freqs, energies
 
+
+  def calcPCA(self, components):
+    if numpy.isfinite(self.energyHist).all():
+      pca = PCA(n_components=components)
+      X = pca.fit_transform(numpy.transpose(self.energyHist))
+      coefs = pca.explained_variance_ratio_[:components]
+      #print X.shape
+      return coefs, X[self.energyHistIndex,:]
+    else:
+      return None, None
+      
