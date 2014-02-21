@@ -1,5 +1,6 @@
 import pyaudio
 import numpy
+import scipy
 import time
 from sklearn.decomposition import PCA
 
@@ -11,6 +12,7 @@ def chunks(l, n):
     yield l[i:i+n]
 
 
+
 class AudioAnalyzer(object):
   def __init__(self, frameSize=1024, sampleRate=44100, energyHistSize=50):
     self.stream = None
@@ -19,7 +21,7 @@ class AudioAnalyzer(object):
     self.sampleRate = sampleRate
   
     self.energyHistSize = energyHistSize
-    self.energyHist = numpy.zeros((frameSize/2+1, energyHistSize), numpy.float) * numpy.nan # (energies, time)
+    self.energyHist = numpy.zeros((frameSize/2+1, energyHistSize), numpy.float) * numpy.nan # (bands, time)
     self.energyHistIndex = 0
   
   
@@ -96,17 +98,21 @@ class AudioAnalyzer(object):
         freqs[i] = numpy.median(self.fftFreqs.take(channels))
         
         currChannel = endChannel
-    
+  
     return freqs, energies
 
 
   def calcPCA(self, components):
     if numpy.isfinite(self.energyHist).all():
       pca = PCA(n_components=components)
-      X = pca.fit_transform(numpy.transpose(self.energyHist))
+      x = numpy.transpose(self.energyHist) # now (time, bands)
+      #x = scipy.stats.zscore(x, axis=1)
+      X = pca.fit_transform(x)
       coefs = pca.explained_variance_ratio_[:components]
-      #print X.shape
       return coefs, X[self.energyHistIndex,:]
     else:
       return None, None
-      
+
+
+
+
