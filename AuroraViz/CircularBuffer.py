@@ -1,6 +1,9 @@
 import numpy
 import pandas
 
+def mad(arr):
+  return numpy.median(numpy.abs(arr - numpy.median(arr)))
+
 class CircularBuffer(object):
   def __init__(self, capacity):
     self.capacity = capacity
@@ -46,45 +49,48 @@ class CircularBuffer(object):
     return "CircularBuffer: index=%d\n%s" % (self.index, str(self.buf))
 
 
-  def median(self, n=None):
-    """ Median of last N elements before current index """
+  def op(self, func, n=None):
+    """ Apply a function to the last N elements before current index """
     if n is None:
       tmp = self.buf
     else:
       tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
     
-    return numpy.median(tmp)
+    return func(tmp)
+
+
+  def median(self, n=None):
+    """ Median of last N elements before current index """
+    return self.op(numpy.median, n=n)
+
 
   def std(self, n=None):
     """ Standard deviation of last N elements before current index """
-    if n is None:
-      tmp = self.buf
-    else:
-      tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
-    
-    return numpy.std(tmp)
+    return self.op(numpy.std, n=n)
 
 
   def mad(self, n=None):
     """ MAD of last N elements before current index """
-    if n is None:
-      tmp = self.buf
-    else:
-      tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
-
-    return numpy.median(numpy.abs(tmp - numpy.median(tmp)))
+    return self.op(mad, n=n)
 
 
-  def deriv(self, n):
-    return self.buf[self.index] - self.buf[(self.index-n)%self.capacity]
+  def min(self, n=None):
+    """ Min of last N elements before current index """
+    return self.op(numpy.min, n=n)
+
+
+  def max(self, n=None):
+    """ Max of last N elements before current index """
+    return self.op(nump.max, n=n)
 
 
   def mean(self, n=None):
     """ Mean of last N elements before current index """
-    if n is None:
-      return self.buf.mean()
-    else:
-      return numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap").mean()
+    return self.op(nump.mean, n=n)
+
+
+  def deriv(self, n):
+    return self.buf[self.index] - self.buf[(self.index-n)%self.capacity]
 
 
   def ema(self, n):
@@ -102,8 +108,10 @@ class CircularBuffer(object):
     return pandas.stats.moments.rolling_mean(tmp, n)[-1]
 
 
-  def mstd(self, n):
-    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
+  def mstd(self, n, end=0):
+    end = self.index + end + 1
+    
+    tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
     return pandas.stats.moments.rolling_std(tmp, n)[-1]
 
 
