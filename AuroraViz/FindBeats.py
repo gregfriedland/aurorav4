@@ -1,13 +1,13 @@
 
 
 #from AuroraViz.AudioAnalyzer import AudioAnalyzer
-from AuroraViz.EMA import EMA
+#from AuroraViz.EMA import EMA
 from AuroraViz.CircularBuffer import CircularBuffer
 import time
 
 
-MOVING_AVG_WINDOW_SIZE = 5
-MIN_CUTOFF_DIFF = 50
+FAST_MOVING_AVG_WINDOW_SIZE = 2
+SLOW_MOVING_AVG_WINDOW_SIZE = 5
 
 
 def map(x, in_min, in_max, out_min, out_max):
@@ -18,16 +18,19 @@ def constrain(val, low, hi):
 
 
 class FindBeats(object):
-  def __init__(self, numBands, histSize=10, beatHoldTime=0.25, beatWaitTime=0.4):
-    #self.aa = AudioAnalyzer(frameSize=frameSize, sampleRate=sampleRate)
+  def __init__(self, numBands, histSize=100, beatHoldTime=0.25, beatWaitTime=0.4, defaultSensitivity=4):
     self.numBands = numBands
     self.beatHoldTime = beatHoldTime
     self.beatWaitTime = beatWaitTime
     
-    self.energiesEMA = [EMA(histSize) for b in range(numBands)]
-    self.meanEnergies = [CircularBuffer(histSize) for b in range(numBands)]
+    self.energies = [CircularBuffer(histSize) for b in range(numBands)]
+    self.slowMeanEnergies = [CircularBuffer(histSize) for b in range(numBands)]
+    self.madEnergies = [CircularBuffer(histSize) for b in range(numBands)]
+    self.cutoffEnergies = [CircularBuffer(histSize) for b in range(numBands)]
     
-    self.bandSensitivities = [1.0 for b in range(numBands)]
+    self.derivEnergies = [CircularBuffer(histSize) for b in range(numBands)]
+    
+    self.bandSensitivities = [defaultSensitivity for b in range(numBands)]
     self.lastBeatTimes = [0 for b in range(numBands)]
     self.beats = [False for b in range(numBands)]
     self.beatIntensities = [0 for b in range(numBands)]
@@ -39,30 +42,39 @@ class FindBeats(object):
 
 
   # Find beats by looking for signals above a certain number of MADs from the median
-  def calcBeats(self, energies):
+  def calcBeats(self, energies, minOnsetEnergyDiff):
     currentTime = time.time()
     result = {}
   
     for band in range(self.numBands):
-      meanE = self.energiesEMA[band].add(energies[band])
-      scale = 10 - self.bandSensitivities[band] # FIX
-      
       # get the moving avg of the energy
-      #index = self.energies[band].getIndex()
-      #meanE = self.energies[band].mean(index-MOVING_AVG_WINDOW_SIZE, index)
-      #meanE = self.energiesEMA[band].get()
-      self.meanEnergies[band].append(meanE)
+      self.energies[band].append(energies[band])
+      slowMeanE = self.energies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
+      self.slowMeanEnergies[band].append(slowMeanE)
       
-      # use the median and the MAD (median absoulate deviation) to compute the cutoff
-      # since these are robust metrics
-      medianE = self.meanEnergies[band].median()
-      madE = self.meanEnergies[band].mad()
+      ## Strategy 1: use a multiplier of the MAD to determine a cutoff
+
+      madE = self.slowMeanEnergies[band].mad(20)
+      #self.madEnergies[band].append(madE)
+      #meanMadE = self.madEnergies[band].mean(FAST_MOVING_AVG_WINDOW_SIZE)
+      scale = self.bandSensitivities[band] # FIX
+      cutoffE = slowMeanE + max(scale * madE, minOnsetEnergyDiff)
+      self.cutoffEnergies[band].append(cutoffE)
+      meanCutoffE = self.cutoffEnergies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
       
-      cutoff = medianE + scale * madE
-      
-      # the energy must be at least a small amount above the cutoff to be considered an onset
-      onset = meanE - cutoff >= MIN_CUTOFF_DIFF
-      
+
+      ## Strategy 2: find the rate of change of the mean
+      derivScale = 3
+      derivE = max(0, self.slowMeanEnergies[band].deriv(2))
+      self.derivEnergies[band].append(derivE)
+      stdDerivE = self.derivEnergies[band].mstd(80)
+      derivCutoffE = derivScale * stdDerivE
+
+
+      # the energy must be above the cutoff to be considered an onset
+      onset = derivE > derivCutoffE
+
+
       if currentTime - self.lastBeatTimes[band] <= self.beatHoldTime:
         # hold the beat
         self.beats[band] = True
@@ -75,9 +87,10 @@ class FindBeats(object):
         self.lastBeatTimes[band] = currentTime
         self.beatIntensities[band] = 1 #constrain(map(meanE - cutoff, MIN_CUTOFF_DIFF, 250, 0, 255), 0, 255);
   
-      result[band] = {"energy":energies[band], "meanE":meanE, "medianE":medianE, "madE":madE,
-                      "scale":scale, "cutoff":cutoff, "onset":onset, "beat":self.beats[band],
-                      "beatIntensity":self.beatIntensities[band]}
+      result[band] = {"energy":energies[band],
+                      "meanE":slowMeanE, "madE":madE, "scale":scale, "cutoff":meanCutoffE, # strategy #1
+                      "derivE": derivE, "derivCutoffE": derivCutoffE, # strategy #2
+                      "onset":onset, "beat":self.beats[band], "beatIntensity":self.beatIntensities[band]}
     return result
 
 

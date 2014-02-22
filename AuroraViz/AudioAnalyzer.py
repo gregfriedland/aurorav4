@@ -52,12 +52,17 @@ class AudioAnalyzer(object):
     return self.streamData is not None
   
   
-  def calcFFT(self):
+  def calcFFT(self, window=None):
     while not self.hasNewData(): time.sleep(0.001)
-    
-    self.fftFreqs = numpy.fft.rfftfreq(self.frameSize, 1.0/self.sampleRate)
-    fft = numpy.fft.rfft(self.streamData)/self.frameSize
+
+    if window == "hann":
+      data = numpy.hanning(len(self.streamData)) * self.streamData
+    else:
+      data = self.streamData
+
+    fft = numpy.fft.rfft(data)/self.frameSize
     self.fft = numpy.real(fft)**2 + numpy.imag(fft)**2
+    self.fftFreqs = numpy.fft.rfftfreq(self.frameSize, 1.0/self.sampleRate)
     
     self.energyHistIndex = (self.energyHistIndex + 1) % self.energyHistSize
     self.energyHist[:, self.energyHistIndex] = self.fft
