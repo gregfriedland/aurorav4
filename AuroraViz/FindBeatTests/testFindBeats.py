@@ -20,7 +20,7 @@ XINCR = 2
 USE_WINDOW = True
 NUM_BANDS = 5
 LOG_SCALE = True
-PLOT_BANDS = [0,1,2,3,4]
+PLOT_BANDS = [0,2,4]
 
 
 if __name__ == "__main__":
@@ -59,7 +59,7 @@ if __name__ == "__main__":
       for window, func in [#([1], numpy.sum),
                            #([0,1,0], numpy.sum),
                            #([0,0,1,0,0], numpy.sum),
-                           ([1,1,1], numpy.prod),
+                           ([0.5,1,0.5], numpy.prod),
                            #([1,1,1,1,1]), inner)
                            ]:
         totalBands = NUM_BANDS*len(window)
@@ -78,7 +78,8 @@ if __name__ == "__main__":
       #print
       
     #calcBeatsResult = fb.calcBeats1(intensities, 0.2)
-    calcBeatsResult = fb.calcBeats2(intensities, 3)
+    #calcBeatsResult = fb.calcBeats2(intensities, 3)
+    calcBeatsResult = fb.calcBeats2(intensities, 3, minOnsetsForBeat=2)
 
     # plot the params over time
     if lastCalcBeatsResult is not None:

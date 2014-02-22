@@ -84,46 +84,8 @@ class FindBeats(object):
 
 
   # Strategy #2: find the rate of change of the mean relative to a multiple of the rolling standard deviation
-  def calcBeats2(self, energies, scale):
-    currentTime = time.time()
-    result = {}
-    
-    for band in range(self.numBands):
-      # get the moving avg of the energy
-      self.energies[band].append(energies[band])
-      slowMeanE = self.energies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
-      self.slowMeanEnergies[band].append(slowMeanE)
-      
-      derivE = max(0, self.slowMeanEnergies[band].deriv(2))
-
-      self.derivEnergies[band].append(derivE)
-      stdDerivE = self.derivEnergies[band].mstd(80,-2)
-      derivCutoffE = scale * stdDerivE
-      
-      
-      # the energy must be above the cutoff to be considered an onset
-      self.onsets[band] = derivE > derivCutoffE
-      
-      if currentTime - self.lastBeatTimes[band] <= self.beatHoldTime:
-        # hold the beat
-        self.beats[band] = True
-      elif currentTime - self.lastBeatTimes[band] < self.beatWaitTime:
-        # haven't waited long enough for the next beat
-        self.beats[band] = False
-      elif self.onsets[band]:
-        # beginning of a new beat
-        self.beats[band] = True
-        self.lastBeatTimes[band] = currentTime
-        self.beatIntensities[band] = 1 #constrain(map(meanE - cutoff, MIN_CUTOFF_DIFF, 250, 0, 255), 0, 255);
-      
-      result[band] = {"energy":energies[band], "meanE":slowMeanE,
-        "derivE": derivE, "derivCutoffE": derivCutoffE,
-        "onset":self.onsets[band], "beat":self.beats[band], "beatIntensity":self.beatIntensities[band]}
-    return result
-
-
-  # Strategy #3: like #2 but only start a beat when two onsets occur simultaneously
-  def calcBeats3(self, energies, scale):
+  # and allow requirement that multiple onsets occur at once
+  def calcBeats2(self, energies, scale, minOnsetsForBeat=1):
     currentTime = time.time()
     result = {}
     
@@ -156,10 +118,9 @@ class FindBeats(object):
       elif currentTime - self.lastBeatTimes[band] < self.beatWaitTime:
         # haven't waited long enough for the next beat
         self.beats[band] = False
-      elif self.onsets[band]:
-        # make sure another band has an onset as well
-        if len([o for o in self.onsets if o]) == 1: continue
-      
+      elif self.onsets[band] and len([o for o in self.onsets if o]) >= minOnsetsForBeat:
+        # this band and potentially others had an onset
+        
         # beginning of a new beat
         self.beats[band] = True
         self.lastBeatTimes[band] = currentTime
