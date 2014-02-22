@@ -3,6 +3,7 @@ import numpy
 import scipy
 import time
 from sklearn.decomposition import PCA
+import pandas
 
 
 def chunks(l, n):
@@ -107,6 +108,22 @@ class AudioAnalyzer(object):
     return freqs, energies
 
 
+  def getEnergiesWindowed(self, window, func, numBands=None, logScale=True):
+    assert(len(window)%2 == 1) # must be odd
+    numNeighbors = len(window)/2
+    
+    freqs, energies = self.getEnergies(numBands, logScale=logScale)
+
+    energiesPad = numpy.concatenate(([1]*numNeighbors, energies, [1]*numNeighbors))
+    energies2 = numpy.zeros(energies.shape, numpy.float)
+
+    for i in range(numBands):
+      #print i, window, energiesPad[i:i+len(window)], func(window * energiesPad[i:i+len(window)]), func(window)
+      energies2[i] = func(window * energiesPad[i:i+len(window)]) / func(window)
+    
+    return freqs, energies2
+    
+    
   def calcPCA(self, components):
     if numpy.isfinite(self.energyHist).all():
       pca = PCA(n_components=components)
