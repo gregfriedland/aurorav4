@@ -17,6 +17,7 @@ HEIGHT = 801
 BEAT_WIDTH = 200
 XINCR = 2
 
+USE_WINDOW = True
 NUM_BANDS = 5
 LOG_SCALE = True
 PLOT_BANDS = [0,1,2,3,4]
@@ -24,8 +25,8 @@ PLOT_BANDS = [0,1,2,3,4]
 
 if __name__ == "__main__":
   pygame.init()
-  window = pygame.display.set_mode((WIDTH, HEIGHT))
-  window.fill((0,0,0))
+  display = pygame.display.set_mode((WIDTH, HEIGHT))
+  display.fill((0,0,0))
 
   aa = AudioAnalyzer()
   aa.start()
@@ -46,23 +47,48 @@ if __name__ == "__main__":
       continue
   
     # do the FFT and convert the energies to itensities on a log scale
-    rawData = aa.calcFFT(window="hann")
-    freqs, energies = aa.getEnergies(numBands=NUM_BANDS, logScale=LOG_SCALE)
-    intensities = numpy.log10(energies) / 7
-    intensities[intensities<0] = 0
-    #print " ".join(["%.3f"%i for i in intensities])
+    rawData = aa.calcFFT()#window="hann")
     
-    calcBeatsResult = fb.calcBeats(intensities, 0.2)
+    if not USE_WINDOW:
+      freqs, energies = aa.getEnergies(numBands=NUM_BANDS, logScale=LOG_SCALE)
+    else:
+      numpy.set_printoptions(precision=2, suppress=True, linewidth=200)
+
+      inner = lambda x: numpy.prod(x[1:-1])
+
+      for window, func in [#([1], numpy.sum),
+                           #([0,1,0], numpy.sum),
+                           #([0,0,1,0,0], numpy.sum),
+                           ([1,1,1], numpy.prod),
+                           #([1,1,1,1,1]), inner)
+                           ]:
+        totalBands = NUM_BANDS*len(window)
+        freqs, energies = aa.getEnergiesWindowed(window, func, numBands=totalBands, logScale=LOG_SCALE)
+        freqs = numpy.array([freqs[i] for i in range(len(window)/2,totalBands,len(window))])
+        energies = numpy.array([energies[i] for i in range(len(window)/2,totalBands,len(window))])
+
+        #print " ".join(["%8.1f"%x for x in numpy.concatenate((freqs,energies))])
+      #print
+
+        intensities = numpy.log10(energies) / 15
+        intensities[intensities<0] = 0
+
+
+      #print " ".join(["%.3f"%i for i in intensities])
+      #print
+      
+    #calcBeatsResult = fb.calcBeats1(intensities, 0.2)
+    calcBeatsResult = fb.calcBeats2(intensities, 3)
 
     # plot the params over time
     if lastCalcBeatsResult is not None:
       for panelNum, band in enumerate(PLOT_BANDS):
-        #print calcBeatsResult[band]["onset"], calcBeatsResult[band]["beat"],
+        #print calcBeatsResult[band]
         for param, color in PARAM_COLORS.items():
-          pygame.draw.line(window, color, (x-XINCR,panelHeight*(panelNum+1) - lastCalcBeatsResult[band][param]*panelHeight),
+          pygame.draw.line(display, color, (x-XINCR,panelHeight*(panelNum+1) - lastCalcBeatsResult[band][param]*panelHeight),
                            (x,panelHeight*(panelNum+1) - calcBeatsResult[band][param]*panelHeight))
         beatIntensity = calcBeatsResult[band]["beat"]
-        pygame.draw.circle(window, (255*beatIntensity,0,0), (WIDTH-BEAT_WIDTH/2, int(panelHeight*(panelNum+0.5))), BEAT_WIDTH/4)
+        pygame.draw.circle(display, (255*beatIntensity,0,0), (WIDTH-BEAT_WIDTH/2, int(panelHeight*(panelNum+0.5))), BEAT_WIDTH/4)
       #print
   
 
@@ -73,5 +99,5 @@ if __name__ == "__main__":
     x += XINCR
     if x >= WIDTH - BEAT_WIDTH:
       x = XINCR
-      window.fill((0,0,0))
+      display.fill((0,0,0))
     
