@@ -54,7 +54,7 @@ class AudioAnalyzer(object):
   
   
   def calcFFT(self, window=None):
-    while not self.hasNewData(): time.sleep(0.001)
+    while not self.hasNewData(): time.sleep(0.003)
 
     if window == "hann":
       data = numpy.hanning(len(self.streamData)) * self.streamData
@@ -99,9 +99,12 @@ class AudioAnalyzer(object):
         endChannel = min(currChannel + channelsThisBand, n)
         channels = range(currChannel, endChannel)
         #print "log: bandwidth=%.2f; band=%d; %d fft channels = %s" % (logBandWidth, i, channelsThisBand, channels)
-        energies[i] = self.fft.take(channels).sum() / len(channels)
+        nc = len(channels)
+        energies[i] = self.fft.take(channels).sum() / nc
         
-        freqs[i] = numpy.median(self.fftFreqs.take(channels))
+        #print self.fftFreqs.take(channels)
+        #freqs[i] = numpy.median(self.fftFreqs.take(channels))
+        freqs[i] = self.fftFreqs.take(channels)[(nc-1)/2:nc/2+1].mean() # middle one or two values
         
         currChannel = endChannel
   

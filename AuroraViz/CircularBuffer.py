@@ -49,12 +49,13 @@ class CircularBuffer(object):
     return "CircularBuffer: index=%d\n%s" % (self.index, str(self.buf))
 
 
-  def op(self, func, n=None):
+  def op(self, func, n=None, end=0):
     """ Apply a function to the last N elements before current index """
+    end = self.index + end + 1
     if n is None:
       tmp = self.buf
     else:
-      tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
+      tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
     
     return func(tmp)
 
@@ -64,9 +65,9 @@ class CircularBuffer(object):
     return self.op(numpy.median, n=n)
 
 
-  def std(self, n=None):
+  def std(self, n=None, end=0):
     """ Standard deviation of last N elements before current index """
-    return self.op(numpy.std, n=n)
+    return self.op(numpy.std, n=n, end=end)
 
 
   def mad(self, n=None):
@@ -108,10 +109,10 @@ class CircularBuffer(object):
     return pandas.stats.moments.rolling_mean(tmp, n)[-1]
 
 
-  def mstd(self, n, end=0):
-    end = self.index + end + 1
-    
-    tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
-    return pandas.stats.moments.rolling_std(tmp, n)[-1]
+#  def mstd(self, n, end=0):
+#    end = self.index + end + 1
+#    
+#    tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
+#    return pandas.stats.moments.rolling_std(tmp, n)[-1]
 
 

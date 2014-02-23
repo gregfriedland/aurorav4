@@ -99,7 +99,7 @@ class FindBeats(object):
       derivE = max(0, self.slowMeanEnergies[band].deriv(2))
       
       self.derivEnergies[band].append(derivE)
-      stdDerivE = self.derivEnergies[band].mstd(80,-2)
+      stdDerivE = self.derivEnergies[band].std(80,-2)
       derivCutoffE = scale * stdDerivE
       
       

@@ -16,11 +16,11 @@ WIDTH = 1000
 HEIGHT = 801
 BEAT_WIDTH = 200
 XINCR = 2
-
-USE_WINDOW = True
-NUM_BANDS = 5
 LOG_SCALE = True
-PLOT_BANDS = [0,2,4]
+PLOT = True
+
+USE_WINDOW, NUM_BANDS, PLOT_BANDS, MIN_ONSETS = True, 7, [1,3,5], 2 # works well with Hey Ya, Heart of Gold
+#USE_WINDOW, NUM_BANDS, PLOT_BANDS, MIN_ONSETS = False, 11, [1,5,9], 3 # works?
 
 
 if __name__ == "__main__":
@@ -51,6 +51,8 @@ if __name__ == "__main__":
     
     if not USE_WINDOW:
       freqs, energies = aa.getEnergies(numBands=NUM_BANDS, logScale=LOG_SCALE)
+      intensities = numpy.log10(energies) / 7
+      intensities[intensities<0] = 0
     else:
       numpy.set_printoptions(precision=2, suppress=True, linewidth=200)
 
@@ -60,7 +62,6 @@ if __name__ == "__main__":
                            #([0,1,0], numpy.sum),
                            #([0,0,1,0,0], numpy.sum),
                            ([0.5,1,0.5], numpy.prod),
-                           #([1,1,1,1,1]), inner)
                            ]:
         totalBands = NUM_BANDS*len(window)
         freqs, energies = aa.getEnergiesWindowed(window, func, numBands=totalBands, logScale=LOG_SCALE)
@@ -78,27 +79,25 @@ if __name__ == "__main__":
       #print
       
     #calcBeatsResult = fb.calcBeats1(intensities, 0.2)
-    #calcBeatsResult = fb.calcBeats2(intensities, 3)
-    calcBeatsResult = fb.calcBeats2(intensities, 3, minOnsetsForBeat=2)
+    calcBeatsResult = fb.calcBeats2(intensities, 3, minOnsetsForBeat=MIN_ONSETS)
 
     # plot the params over time
-    if lastCalcBeatsResult is not None:
-      for panelNum, band in enumerate(PLOT_BANDS):
-        #print calcBeatsResult[band]
-        for param, color in PARAM_COLORS.items():
-          pygame.draw.line(display, color, (x-XINCR,panelHeight*(panelNum+1) - lastCalcBeatsResult[band][param]*panelHeight),
-                           (x,panelHeight*(panelNum+1) - calcBeatsResult[band][param]*panelHeight))
-        beatIntensity = calcBeatsResult[band]["beat"]
-        pygame.draw.circle(display, (255*beatIntensity,0,0), (WIDTH-BEAT_WIDTH/2, int(panelHeight*(panelNum+0.5))), BEAT_WIDTH/4)
-      #print
-  
+    if PLOT:
+      if lastCalcBeatsResult is not None:
+        for panelNum, band in enumerate(PLOT_BANDS):
+          #print calcBeatsResult[band]
+          for param, color in PARAM_COLORS.items():
+            pygame.draw.line(display, color, (x-XINCR,panelHeight*(panelNum+1) - lastCalcBeatsResult[band][param]*panelHeight),
+                               (x,panelHeight*(panelNum+1) - calcBeatsResult[band][param]*panelHeight))
+          beatIntensity = calcBeatsResult[band]["beat"]
+          pygame.draw.circle(display, (255*beatIntensity,0,0), (WIDTH-BEAT_WIDTH/2, int(panelHeight*(panelNum+0.5))), BEAT_WIDTH/4)
+        #print
+    
+      pygame.display.flip()
+      x += XINCR
+      if x >= WIDTH - BEAT_WIDTH:
+        x = XINCR
+        display.fill((0,0,0))
 
     lastCalcBeatsResult = calcBeatsResult
 
-
-    pygame.display.flip()
-    x += XINCR
-    if x >= WIDTH - BEAT_WIDTH:
-      x = XINCR
-      display.fill((0,0,0))
-    
