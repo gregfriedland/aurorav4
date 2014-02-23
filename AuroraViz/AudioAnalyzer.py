@@ -73,7 +73,7 @@ class AudioAnalyzer(object):
     return streamData
   
   
-  def getEnergies(self, numBands=None, logScale=True):
+  def _getEnergies(self, numBands=None, logScale=True):
     if numBands == None: numBands = len(self.fft)
     
     freqs = numpy.zeros(numBands, dtype=numpy.float)
@@ -111,20 +111,18 @@ class AudioAnalyzer(object):
     return freqs, energies
 
 
-  def getEnergiesWindowed(self, window, func, numBands=None, logScale=True):
-    assert(len(window)%2 == 1) # must be odd
-    numNeighbors = len(window)/2
-    
-    freqs, energies = self.getEnergies(numBands, logScale=logScale)
+  def getEnergies(self, numBands=None, logScale=True, window=None, windowFunc=None):
+    freqs, energies = self._getEnergies(numBands, logScale=logScale)
 
-    energiesPad = numpy.concatenate(([1]*numNeighbors, energies, [1]*numNeighbors))
-    energies2 = numpy.zeros(energies.shape, numpy.float)
+    if window is not None:
+      assert(len(window)%2 == 1) # must be odd
+      numNeighbors = len(window)/2
 
-    for i in range(numBands):
-      #print i, window, energiesPad[i:i+len(window)], func(window * energiesPad[i:i+len(window)]), func(window)
-      energies2[i] = func(window * energiesPad[i:i+len(window)]) / func(window)
+      energiesPad = numpy.concatenate(([1]*numNeighbors, energies, [1]*numNeighbors))
+      for i in range(numBands):
+        energies[i] = windowFunc(window * energiesPad[i:i+len(window)]) / windowFunc(window)
     
-    return freqs, energies2
+    return freqs, energies
     
     
   def calcPCA(self, components):

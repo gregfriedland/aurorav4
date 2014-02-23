@@ -60,10 +60,8 @@ class FindBeats(object):
       self.cutoffEnergies[band].append(cutoffE)
       meanCutoffE = self.cutoffEnergies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
       
-
       # the energy must be above the cutoff to be considered an onset
       onset = slowMeanE - meanCutoffE - minOnsetEnergyDiff > 0
-
 
       if currentTime - self.lastBeatTimes[band] <= self.beatHoldTime:
         # hold the beat
@@ -79,36 +77,61 @@ class FindBeats(object):
   
       result[band] = {"energy":energies[band],
                       "meanE":slowMeanE, "madE":madE, "scale":scale, "cutoff":meanCutoffE, # strategy #1
-        "onset":onset, "beat":self.beats[band]}# "beatIntensity":self.beatIntensities[band]}
+                      "onset":onset, "beat":self.beats[band]}# "beatIntensity":self.beatIntensities[band]}
     return result
 
 
   # Strategy #2: find the rate of change of the mean relative to a multiple of the rolling standard deviation
   # and allow requirement that multiple onsets occur at once
-  def calcBeats2(self, energies, scale, minOnsets=1, onsetCheck=None):
+  # apply windowing to the spectral fluxes (will return 0 for edge bands)
+  def calcBeats2(self, energies, scale, minOnsets=1, onsetCheck=None, window=None, windowFunc=None):
     currentTime = time.time()
     result = {}
     
-    # first determine onsets
+    # first determine spectral fluxes
+    derivEs = numpy.zeros(self.numBands, numpy.float)
     for band in range(self.numBands):
       # get the moving avg of the energy
       self.energies[band].append(energies[band])
       slowMeanE = self.energies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
       self.slowMeanEnergies[band].append(slowMeanE)
       
-      derivE = max(0, self.slowMeanEnergies[band].deriv(2))
+      derivEs[band] = max(0, self.slowMeanEnergies[band].deriv(2))
       
-      self.derivEnergies[band].append(derivE)
+      #self.derivEnergies[band].append(derivE)
+      #stdDerivE = self.derivEnergies[band].std(80,-2)
+      #derivCutoffE = scale * stdDerivE
+    
+    # perform windowing on derivEs
+#    if window is not None:
+#      assert(len(window)%2 == 1) # must be odd
+#      numNeighbors = len(window)/2
+#      
+#      #print " ".join(["%.2f"%de for de in derivEs])
+#      origSum = derivEs.sum()
+#      derivEsPad = numpy.concatenate(([0]*numNeighbors, derivEs, [0]*numNeighbors))
+#      for band in range(self.numBands):
+#        derivEs[band] = windowFunc(window * derivEsPad[band:band+len(window)]) / windowFunc(window)
+#    
+#      if derivEs.sum() > 0:
+#        derivEs = derivEs * origSum / derivEs.sum()
+#      
+#      for band in range(self.numBands):
+#        print " ".join(["%.2f"%de for de in [derivEs[band]]+list(derivEsPad[band:band+len(window)])])
+#      print
+
+    # find onsets
+    for band in range(self.numBands):
+      self.derivEnergies[band].append(derivEs[band])
       stdDerivE = self.derivEnergies[band].std(80,-2)
       derivCutoffE = scale * stdDerivE
       
-      
       # the energy must be above the cutoff to be considered an onset
-      self.onsets[band] = derivE > derivCutoffE
+      self.onsets[band] = derivEs[band] > derivCutoffE
 
-      result[band] = {"energy":energies[band], "meanE":slowMeanE,
-                      "derivE": derivE, "derivCutoffE": derivCutoffE,
-        "onset":self.onsets[band]}# "beatIntensity":self.beatIntensities[band]}
+      result[band] = {"energy":energies[band], "meanE":self.slowMeanEnergies[band].get(),
+                      "derivE":derivEs[band], "derivCutoffE": derivCutoffE,
+                      "onset":self.onsets[band]}# "beatIntensity":self.beatIntensities[band]}
 
     # then determine beats
     for band in range(self.numBands):
