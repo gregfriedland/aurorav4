@@ -16,25 +16,40 @@ def ema(prev, new, n):
 
 
 
-class FindBeats(object):
-  def __init__(self, audioInput, numBands, histSize=100, beatHoldTime=0.25, beatWaitTime=0.4,
-               avgWindow=3, derivDist=2, derivFunc=numpy.max):
-    self.audioInput = audioInput
+class FindBeatParams(object):
+  def __init__(self, numBands, **kwargs):
     self.numBands = numBands
-    self.beatHoldTime = beatHoldTime
-    self.beatWaitTime = beatWaitTime
-    self.avgWindow = avgWindow
-    self.derivDist = derivDist
-    self.derivFunc = derivFunc
-    
-    self.energies = CircularBuffer2D(histSize,numBands)
-    self.meanEnergies = CircularBuffer2D(histSize,numBands)
-    self.derivEnergies = CircularBuffer2D(histSize, numBands)
-    
-    self.lastBeatTimes = numpy.zeros(numBands, numpy.float)
-    self.onsets = numpy.zeros(numBands, numpy.bool)
-    self.beats = numpy.zeros(numBands, numpy.bool)
+    self.histSize = 100
+    self.beatHoldTime = 0.25
+    self.beatWaitTime = 0.4
+    self.avgWindow = 3
+    self.derivDist = 2
+    self.derivFunc = numpy.max
+    self.fftWindow = None
+    self.logScale = True
+    self.sensitivity = 3
+    self.minOnsets = 1
+    self.onsetCheck = None
+    self.energyScale = 7
 
+    self.__dict__.update(kwargs)
+
+
+class FindBeats(object):
+  def __init__(self, audioInput, params):
+    self.audioInput = audioInput
+    self.params = params
+
+    self.energies = CircularBuffer2D(params.histSize, params.numBands)
+    self.meanEnergies = CircularBuffer2D(params.histSize, params.numBands)
+    self.derivEnergies = CircularBuffer2D(params.histSize, params.numBands)
+    
+    self.lastBeatTimes = numpy.zeros(params.numBands, numpy.float)
+    self.onsets = numpy.zeros(params.numBands, numpy.bool)
+    self.beats = numpy.zeros(params.numBands, numpy.bool)
+
+
+    self.channelMap = None
     self.audioInput.start()
 
 
@@ -42,22 +57,21 @@ class FindBeats(object):
     self.audioInput.stop()
   
   
-  def findBeats(self, fftWindow=None, numBands=None, logScale=True,
-                sensitivity=3, minOnsets=1, onsetCheck=None, energyScale=7):
+  def findBeats(self):
     while not self.audioInput.hasNewData(): time.sleep(0.003)
     data = self.audioInput.getData()
     
-    fft, fftFreqs = self._calcFFT(data, fftWindow=None)
-    freqs = self._getFreqs(fft, fftFreqs, numBands=numBands, logScale=logScale)
-    energies = self._getEnergies(fft, fftFreqs, numBands=numBands, logScale=logScale)
+    fft, fftFreqs = self._calcFFT(data, fftWindow=self.params.fftWindow)
+    freqs = self._getFreqs(fftFreqs)
+    energies = self._getEnergies(fft)
 
     # transform energies to log scale
-    energies = numpy.log10(energies) / energyScale
+    energies = numpy.log10(energies) / self.params.energyScale
     energies[energies<0] = 0
 
-    results = self._calcBeats(energies, sensitivity=sensitivity, minOnsets=1, onsetCheck=onsetCheck)
+    results = self._calcBeats(energies)
 
-    for band in range(numBands):
+    for band in range(self.params.numBands):
       results[band]["freq"] = freqs[band]
     
     return results
@@ -74,50 +88,111 @@ class FindBeats(object):
     return fft, fftFreqs
 
 
-  def _getFreqs(self, fft, fftFreqs, numBands=None, logScale=True):
-    if numBands == None: numBands = len(fft)
-    
-    freqs = numpy.zeros(numBands, dtype=numpy.float)
-    n = len(fft)
-    
-    if not logScale:
-      bandWidth = int(numpy.ceil(float(n)/numBands))
-      channels = numpy.arange(numBands*bandWidth).reshape((numBands, bandWidth))
-      mask = channels>=n
-      channels[mask] = 0
-      
-      freqs = fftFreqs.take(channels)
-      freqs = numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1)
-    else:
-      raise Exception("LogScale not implemented")
-    
-    return freqs
+  def _getFreqs(self, fftFreqs):
+    channels, mask = self._getChannelMap()
+    freqs = fftFreqs.take(channels)
+    return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1)
 
 
-  def _getEnergies(self, fft, fftFreqs, numBands=None, logScale=True):
-    if numBands == None: numBands = len(fft)
-    
-    energies = numpy.zeros(numBands, dtype=numpy.float)
-    n = len(fft)
-    
-    if not logScale:
-      bandWidth = int(numpy.ceil(float(n)/numBands))
-      channels = numpy.arange(numBands*bandWidth).reshape((numBands, bandWidth))
-      mask = channels>=n
-      channels[mask] = 0
-      
-      energies = fft.take(channels)
-      energies = numpy.ma.masked_array(energies, mask).mean(axis=1)
-    
-    else:
-      raise Exception("LogScale not implemented")
-    
-      # logbandwidth = log2(1024)/20 = 10/20 = 1/2
-      # 2^0.5 = 1.4, 2^1=2, 2^1.5=2.8, 2^2=4
-#      logBandWidth = numpy.log2(n) / numBands
-#      channelsPerBand = numpy.array([numpy.power(2,logBandWidth*i) for i in range(numBands)])
-#      channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
+
+#    if self.params.numBands == None: self.params.numBands = len(fft)
+#    
+#    freqs = numpy.zeros(self.params.numBands, dtype=numpy.float)
+#    n = len(fft)
+#    
+#    if not self.params.logScale:
+#      bandWidth = int(numpy.ceil(float(n)/self.params.numBands))
+#      channels = numpy.arange(self.params.numBands*bandWidth).reshape((self.params.numBands, bandWidth))
+#      mask = channels>=n
+#      channels[mask] = 0
 #      
+#      freqs = fftFreqs.take(channels)
+#      freqs = numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1)
+#    else:
+##      raise Exception("LogScale not implemented")
+#      logBandWidth = numpy.log2(n) / self.params.numBands
+#      channelsPerBand = numpy.power(2,logBandWidth*numpy.arange(self.params.numBands))
+#      channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
+#      channelsPerBand = channelsPerBand.astype(int)
+#      channelsPerBand[channelsPerBand==0] = 1
+#    
+#    return freqs
+
+
+  def _getChannelMap(self):
+    if self.channelMap == None:
+      n = self.audioInput.frameSize/2+1
+    
+      if not self.params.logScale:
+        bandWidth = int(numpy.ceil(float(n)/self.params.numBands))
+        channels = numpy.arange(self.params.numBands*bandWidth).reshape((self.params.numBands, bandWidth))
+        mask = channels>=n
+        channels[mask] = 0
+
+        self.channelMap = channels, mask
+      else:
+        # logbandwidth = log2(1024)/20 = 10/20 = 1/2
+        # 2^0.5 = 1.4, 2^1=2, 2^1.5=2.8, 2^2=4
+        logBandWidth = numpy.log2(n) / self.params.numBands
+        channelsPerBand = numpy.power(2,logBandWidth*numpy.arange(self.params.numBands))
+        channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
+        channelsPerBand = channelsPerBand.astype(int)
+        channelsPerBand[channelsPerBand==0] = 1
+        
+        channels = numpy.zeros((self.params.numBands, channelsPerBand.max()), numpy.int)
+        mask = numpy.ones((self.params.numBands, channelsPerBand.max()), numpy.bool)
+        currChannel = 0
+        for band in range(self.params.numBands):
+          channelsThisBand = max(1, int(round(channelsPerBand[band])))
+          endChannel = min(currChannel + channelsThisBand, n)
+          chs = range(currChannel, endChannel)
+          channels[band][:len(chs)] = chs
+          mask[band][:len(chs)] = False
+
+        self.channelMap = channels, mask
+
+    return self.channelMap
+
+
+  def _getEnergies(self, fft):
+    if self.params.numBands == None: self.params.numBands = len(fft)
+    
+    #energies = numpy.zeros(self.params.numBands, dtype=numpy.float)
+    #n = len(fft)
+    
+    channels, mask = self._getChannelMap()
+    energies = fft.take(channels)
+    energies = numpy.ma.masked_array(energies, mask).mean(axis=1)
+#    else:
+#      #raise Exception("LogScale not implemented")
+#    
+#      # logbandwidth = log2(1024)/20 = 10/20 = 1/2
+#      # 2^0.5 = 1.4, 2^1=2, 2^1.5=2.8, 2^2=4
+#      logBandWidth = numpy.log2(n) / self.params.numBands
+#      channelsPerBand = numpy.power(2,logBandWidth*numpy.arange(self.params.numBands))
+#      channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
+#      channelsPerBand = channelsPerBand.astype(int)
+#      channelsPerBand[channelsPerBand==0] = 1
+#      
+#      channels = numpy.zeros((self.params.numBands, channelsPerBand.max()), numpy.int)
+#      mask = numpy.ones((self.params.numBands, channelsPerBand.max()), numpy.bool)
+#      currChannel = 0
+#      for band in range(self.params.numBands):
+#        channelsThisBand = max(1, int(round(channelsPerBand[band])))
+#        endChannel = min(currChannel + channelsThisBand, n)
+#        chs = range(currChannel, endChannel)
+#        channels[band][:len(chs)] = chs
+#        mask[band][:len(chs)] = False
+#
+#        #print "log: bandwidth=%.2f; band=%d; %d fft channels = %s" % (logBandWidth, i, channelsThisBand, channels)
+#
+#      import pdb
+#      pdb.set_trace()
+#      energies = fft.take(channels.astype(int))
+#      energies = numpy.ma.masked_array(energies, mask).mean(axis=1)
+
+
+    
 #      currChannel = 0
 #      for i in range(numBands):
 #        channelsThisBand = max(1, int(round(channelsPerBand[i])))
@@ -139,34 +214,41 @@ class FindBeats(object):
   # Strategy: find the rate of change of the mean relative to a multiple of the rolling standard deviation
   # and allow requirement that multiple onsets occur at once
   # apply windowing to the spectral fluxes (will return 0 for edge bands)
-  def _calcBeats(self, energies, sensitivity, minOnsets=1, onsetCheck=None):
+  def _calcBeats(self, energies):
     # determine spectral fluxes of the moving avg of the energies
     self.energies.append(energies)
-    emas = ema(self.meanEnergies.get(), energies, self.avgWindow)
+    emas = ema(self.meanEnergies.get(), energies, self.params.avgWindow)
     self.meanEnergies.append(emas)
     
     # the deriv is the sum of the differences in the window
-    derivEs = numpy.zeros((self.numBands, self.derivDist))
-    for d in range(self.derivDist):
-      derivEs[:,d] = numpy.clip(self.meanEnergies.deriv(d+1), 0, numpy.inf)
-    derivEs = self.derivFunc(derivEs, axis=1)
+#    derivEs = numpy.zeros((self.params.numBands, self.params.derivDist))
+#    for d in range(self.params.derivDist):
+#      derivEs[:,d] = numpy.clip(self.meanEnergies.deriv(d+1), 0, numpy.inf)
+#    derivEs = self.params.derivFunc(derivEs, axis=1)
 #    print derivEs[:15]
 #    print
     #derivEs[derivEs<0] = 0
+    derivEs = numpy.clip(self.meanEnergies.deriv(self.params.derivDist), 0, numpy.inf)
     self.derivEnergies.append(derivEs)
+    derivEsAll = self.derivEnergies.get(80)
+    if self.params.derivFunc is not None:
+      derivEsAll = self.params.derivFunc(derivEsAll)
 
     # find onsets
-    stdDerivEs = self.derivEnergies.std(80,-2)
-    derivCutoffEs = sensitivity * stdDerivEs
+    stdDerivEs = numpy.std(derivEsAll[:-2,:], axis=0) #Esself.derivEnergies.std(80,-2)
+    derivEs = derivEsAll[-1,:]
+    
+    derivCutoffEs = self.params.sensitivity * stdDerivEs
     self.onsets = derivEs > derivCutoffEs
     
     # then determine beats
     currentTime = time.time()
-    holding = currentTime - self.lastBeatTimes <= self.beatHoldTime
-    waiting = currentTime - self.lastBeatTimes <= self.beatWaitTime
+    holding = currentTime - self.lastBeatTimes <= self.params.beatHoldTime
+    waiting = currentTime - self.lastBeatTimes <= self.params.beatWaitTime
 
+    minOnsets = self.params.minOnsets
     numOnsets = self.onsets.sum()
-    if onsetCheck == "neighbor" and minOnsets > 1:
+    if self.params.onsetCheck == "neighbor" and self.params.minOnsets > 1:
       # 3: ooo111011ooo & oo110110oooo & oooo011101o = ooo010000ooo
       # 2: oo111011oo & o110110ooo = oo110010oo
       before, after = minOnsets/2, minOnsets-minOnsets/2-1
@@ -195,7 +277,7 @@ class FindBeats(object):
 
 
     result = {}
-    for band in range(self.numBands):
+    for band in range(self.params.numBands):
       result[band] = {"energy":energies[band], "meanE":emas[band],
         "derivE":derivEs[band], "derivCutoffE": derivCutoffEs[band],
         "onset":self.onsets[band], "beat":self.beats[band]}

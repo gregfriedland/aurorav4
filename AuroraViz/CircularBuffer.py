@@ -39,15 +39,23 @@ class CircularBuffer2D(object):
     self.buf[self.index,:] = vals
 
 
-  def get(self, index=None, offset=None):
-    if index is not None:
-      index %= self.shape[0]
-    elif offset is not None:
-      index = (self.index + offset) % self.shape[0]
-    else:
-      index = self.index
+#  def get(self, index=None, offset=None):
+#    if index is not None:
+#      index %= self.shape[0]
+#    elif offset is not None:
+#      index = (self.index + offset) % self.shape[0]
+#    else:
+#      index = self.index
+#
+#    return self.buf[index,:]
+#
 
-    return self.buf[index,:]
+  def get(self, n=1, end=0):
+    """ Get the last N elements before current index """
+    def _get(x, axis=0): return x
+    tmp = self.op(_get, n=n, end=end)
+    if n==1: return tmp[0,:]
+    else: return tmp
 
 
   def __str__(self):
