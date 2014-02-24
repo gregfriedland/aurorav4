@@ -1,13 +1,8 @@
 
 
-#from AuroraViz.AudioAnalyzer import AudioAnalyzer
-#from AuroraViz.EMA import EMA
 from AuroraViz.CircularBuffer import CircularBuffer2D
 import time
 import numpy
-
-#FAST_MOVING_AVG_WINDOW_SIZE = 2
-#SLOW_MOVING_AVG_WINDOW_SIZE = 3
 
 
 def map(x, in_min, in_max, out_min, out_max):
@@ -22,8 +17,9 @@ def ema(prev, new, n):
 
 
 class FindBeats(object):
-  def __init__(self, numBands, histSize=100, beatHoldTime=0.25, beatWaitTime=0.4,
-               defaultSensitivity=4, avgWindow=3, derivDist=2, derivFunc=numpy.max):
+  def __init__(self, audioInput, numBands, histSize=100, beatHoldTime=0.25, beatWaitTime=0.4,
+               avgWindow=3, derivDist=2, derivFunc=numpy.max):
+    self.audioInput = audioInput
     self.numBands = numBands
     self.beatHoldTime = beatHoldTime
     self.beatWaitTime = beatWaitTime
@@ -33,66 +29,117 @@ class FindBeats(object):
     
     self.energies = CircularBuffer2D(histSize,numBands)
     self.meanEnergies = CircularBuffer2D(histSize,numBands)
-    #self.madEnergies = [CircularBuffer(histSize) for b in range(numBands)]
-    #self.cutoffEnergies = [CircularBuffer(histSize) for b in range(numBands)]
-    
     self.derivEnergies = CircularBuffer2D(histSize, numBands)
     
-    #self.bandSensitivities = numpy.zeros(numBands, numpy.bool) + defaultSensitivity
     self.lastBeatTimes = numpy.zeros(numBands, numpy.float)
-    #self.beatIntensities = [0 for b in range(numBands)]
     self.onsets = numpy.zeros(numBands, numpy.bool)
     self.beats = numpy.zeros(numBands, numpy.bool)
 
-  # sensitivity is float 0<->1
-#  def setBandSensitivity(self, band, sensitivity):
-#    self.bandSensitivity[band] = sensitivity
+    self.audioInput.start()
 
 
-  # Find beats by looking for signals above a certain number of MADs from the median
-#  def calcBeats1(self, energies, minOnsetEnergyDiff):
-#    currentTime = time.time()
-#    result = {}
-#  
-#    for band in range(self.numBands):
-#      # get the moving avg of the energy
-#      self.energies[band].append(energies[band])
-#      slowMeanE = self.energies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
-#      self.slowMeanEnergies[band].append(slowMeanE)
+  def stop(self):
+    self.audioInput.stop()
+  
+  
+  def findBeats(self, fftWindow=None, numBands=None, logScale=True,
+                sensitivity=3, minOnsets=1, onsetCheck=None, energyScale=7):
+    while not self.audioInput.hasNewData(): time.sleep(0.003)
+    data = self.audioInput.getData()
+    
+    fft, fftFreqs = self._calcFFT(data, fftWindow=None)
+    freqs = self._getFreqs(fft, fftFreqs, numBands=numBands, logScale=logScale)
+    energies = self._getEnergies(fft, fftFreqs, numBands=numBands, logScale=logScale)
+
+    # transform energies to log scale
+    energies = numpy.log10(energies) / energyScale
+    energies[energies<0] = 0
+
+    results = self._calcBeats(energies, sensitivity=sensitivity, minOnsets=1, onsetCheck=onsetCheck)
+
+    for band in range(numBands):
+      results[band]["freq"] = freqs[band]
+    
+    return results
+  
+  
+  def _calcFFT(self, data, fftWindow=None):
+    if fftWindow == "hann":
+      data = numpy.hanning(len(data)) * data
+    
+    fft = numpy.fft.rfft(data)/self.audioInput.frameSize
+    fft = numpy.real(fft)**2 + numpy.imag(fft)**2
+    fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+  
+    return fft, fftFreqs
+
+
+  def _getFreqs(self, fft, fftFreqs, numBands=None, logScale=True):
+    if numBands == None: numBands = len(fft)
+    
+    freqs = numpy.zeros(numBands, dtype=numpy.float)
+    n = len(fft)
+    
+    if not logScale:
+      bandWidth = int(numpy.ceil(float(n)/numBands))
+      channels = numpy.arange(numBands*bandWidth).reshape((numBands, bandWidth))
+      mask = channels>=n
+      channels[mask] = 0
+      
+      freqs = fftFreqs.take(channels)
+      freqs = numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1)
+    else:
+      raise Exception("LogScale not implemented")
+    
+    return freqs
+
+
+  def _getEnergies(self, fft, fftFreqs, numBands=None, logScale=True):
+    if numBands == None: numBands = len(fft)
+    
+    energies = numpy.zeros(numBands, dtype=numpy.float)
+    n = len(fft)
+    
+    if not logScale:
+      bandWidth = int(numpy.ceil(float(n)/numBands))
+      channels = numpy.arange(numBands*bandWidth).reshape((numBands, bandWidth))
+      mask = channels>=n
+      channels[mask] = 0
+      
+      energies = fft.take(channels)
+      energies = numpy.ma.masked_array(energies, mask).mean(axis=1)
+    
+    else:
+      raise Exception("LogScale not implemented")
+    
+      # logbandwidth = log2(1024)/20 = 10/20 = 1/2
+      # 2^0.5 = 1.4, 2^1=2, 2^1.5=2.8, 2^2=4
+#      logBandWidth = numpy.log2(n) / numBands
+#      channelsPerBand = numpy.array([numpy.power(2,logBandWidth*i) for i in range(numBands)])
+#      channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
 #      
-#      madE = self.slowMeanEnergies[band].mad(20)
-#      #self.madEnergies[band].append(madE)
-#      #meanMadE = self.madEnergies[band].mean(FAST_MOVING_AVG_WINDOW_SIZE)
-#      scale = self.bandSensitivities[band] # FIX
-#      cutoffE = slowMeanE + max(scale * madE, minOnsetEnergyDiff)
-#      self.cutoffEnergies[band].append(cutoffE)
-#      meanCutoffE = self.cutoffEnergies[band].ema(SLOW_MOVING_AVG_WINDOW_SIZE)
-#      
-#      # the energy must be above the cutoff to be considered an onset
-#      onset = slowMeanE - meanCutoffE - minOnsetEnergyDiff > 0
-#
-#      if currentTime - self.lastBeatTimes[band] <= self.beatHoldTime:
-#        # hold the beat
-#        self.beats[band] = True
-#      elif currentTime - self.lastBeatTimes[band] < self.beatWaitTime:
-#        # haven't waited long enough for the next beat
-#        self.beats[band] = False
-#      elif onset:
-#        # beginning of a new beat
-#        self.beats[band] = True
-#        self.lastBeatTimes[band] = currentTime
-#        #self.beatIntensities[band] = 1 #constrain(map(meanE - cutoff, MIN_CUTOFF_DIFF, 250, 0, 255), 0, 255);
-#  
-#      result[band] = {"energy":energies[band],
-#                      "meanE":slowMeanE, "madE":madE, "scale":scale, "cutoff":meanCutoffE, # strategy #1
-#                      "onset":onset, "beat":self.beats[band]}# "beatIntensity":self.beatIntensities[band]}
-#    return result
+#      currChannel = 0
+#      for i in range(numBands):
+#        channelsThisBand = max(1, int(round(channelsPerBand[i])))
+#        endChannel = min(currChannel + channelsThisBand, n)
+#        channels = range(currChannel, endChannel)
+#        #print "log: bandwidth=%.2f; band=%d; %d fft channels = %s" % (logBandWidth, i, channelsThisBand, channels)
+#        nc = len(channels)
+#        energies[i] = self.fft.take(channels).sum() / nc
+#        
+#        #print self.fftFreqs.take(channels)
+#        #freqs[i] = numpy.median(self.fftFreqs.take(channels))
+#        freqs[i] = self.fftFreqs.take(channels)[(nc-1)/2:nc/2+1].mean() # middle one or two values
+#        
+#        currChannel = endChannel
+
+    return energies
 
 
-  # Strategy #2: find the rate of change of the mean relative to a multiple of the rolling standard deviation
+  # Strategy: find the rate of change of the mean relative to a multiple of the rolling standard deviation
   # and allow requirement that multiple onsets occur at once
   # apply windowing to the spectral fluxes (will return 0 for edge bands)
-  def calcBeats2(self, energies, scale, minOnsets=1, onsetCheck=None, window=None, windowFunc=None):
+  def _calcBeats(self, energies, sensitivity, minOnsets=1, onsetCheck=None):
     # determine spectral fluxes of the moving avg of the energies
     self.energies.append(energies)
     emas = ema(self.meanEnergies.get(), energies, self.avgWindow)
@@ -110,7 +157,7 @@ class FindBeats(object):
 
     # find onsets
     stdDerivEs = self.derivEnergies.std(80,-2)
-    derivCutoffEs = scale * stdDerivEs
+    derivCutoffEs = sensitivity * stdDerivEs
     self.onsets = derivEs > derivCutoffEs
     
     # then determine beats
@@ -146,25 +193,6 @@ class FindBeats(object):
 #    print "time   ", (self.lastBeatTimes[:15]*1000).astype(int)%1000
 #    print
 
-#    for band in range(self.numBands):
-#      if currentTime - self.lastBeatTimes[band] <= self.beatHoldTime:
-#        # hold the beat
-#        self.beats[band] = True
-#      elif currentTime - self.lastBeatTimes[band] < self.beatWaitTime:
-#        # haven't waited long enough for the next beat
-#        self.beats[band] = False
-#      elif self.onsets[band]:
-#        # this band and potentially others had an onset
-#        if onsetCheck == "neighbor":
-#          start = band - minOnsets/2
-#          numOnsets = self.onsets[start:start+minOnsets].sum()
-#        else:
-#          numOnsets = self.onsets.sum()
-#
-#        if numOnsets >= minOnsets:
-#          # beginning of a new beat
-#          self.beats[band] = True
-#          self.lastBeatTimes[band] = currentTime
 
     result = {}
     for band in range(self.numBands):
@@ -175,9 +203,8 @@ class FindBeats(object):
     return result
 
 
-
   # get the intensity of the beat as it decays from the max value over the onset hold time
-  def getBeatRecentness(band):
-    currentTime = time.time()
-    return constrain(map(currentTime - self.lastBeatTimes[band], 0, self.beatHoldTime, 1.0, 0.0), 0.0, 1.0)
+#  def getBeatRecentness(band):
+#    currentTime = time.time()
+#    return constrain(map(currentTime - self.lastBeatTimes[band], 0, self.beatHoldTime, 1.0, 0.0), 0.0, 1.0)
 
