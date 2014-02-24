@@ -73,18 +73,40 @@ class AudioAnalyzer(object):
     return streamData
   
   
+  def getFreqs(self, numBands=None, logScale=True):
+    if numBands == None: numBands = len(self.fft)
+
+    freqs = numpy.zeros(numBands, dtype=numpy.float)
+    n = len(self.fft)
+
+    if not logScale:
+      bandWidth = int(numpy.ceil(float(n)/numBands))
+      channels = numpy.arange(numBands*bandWidth).reshape((numBands, bandWidth))
+      mask = channels>=n
+      channels[mask] = 0
+      
+      freqs = self.fftFreqs.take(channels)
+      freqs = numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1)
+    else:
+      raise Exception()
+
+    return freqs
+      
+
   def _getEnergies(self, numBands=None, logScale=True):
     if numBands == None: numBands = len(self.fft)
     
-    freqs = numpy.zeros(numBands, dtype=numpy.float)
     energies = numpy.zeros(numBands, dtype=numpy.float)
     n = len(self.fft)
     
     if not logScale:
       bandWidth = int(numpy.ceil(float(n)/numBands))
-      for i, channels in enumerate(chunks(range(n), bandWidth)):
-        energies[i] = self.fft.take(channels).sum() / len(channels)
-        freqs[i] = numpy.median(self.fftFreqs.take(channels))
+      channels = numpy.arange(numBands*bandWidth).reshape((numBands, bandWidth))
+      mask = channels>=n
+      channels[mask] = 0
+      
+      energies = self.fft.take(channels)
+      energies = numpy.ma.masked_array(energies, mask).mean(axis=1)
     
     else:
       # logbandwidth = log2(1024)/20 = 10/20 = 1/2
@@ -108,11 +130,11 @@ class AudioAnalyzer(object):
         
         currChannel = endChannel
   
-    return freqs, energies
+    return energies
 
 
   def getEnergies(self, numBands=None, logScale=True, window=None, windowFunc=None):
-    freqs, energies = self._getEnergies(numBands, logScale=logScale)
+    energies = self._getEnergies(numBands, logScale=logScale)
 
     if window is not None:
       assert(len(window)%2 == 1) # must be odd
@@ -122,7 +144,7 @@ class AudioAnalyzer(object):
       for i in range(numBands):
         energies[i] = windowFunc(window * energiesPad[i:i+len(window)]) / windowFunc(window)
     
-    return freqs, energies
+    return energies
     
     
   def calcPCA(self, components):
