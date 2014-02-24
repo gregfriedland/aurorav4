@@ -4,15 +4,16 @@ import pandas
 def mad(arr):
   return numpy.median(numpy.abs(arr - numpy.median(arr)))
 
-class CircularBuffer(object):
-  def __init__(self, capacity):
-    self.capacity = capacity
-    self.buf = numpy.zeros(capacity, numpy.float)
+
+class CircularBuffer2D(object):
+  def __init__(self, capacity, width):
+    self.shape = (capacity, width)
+    self.buf = numpy.zeros(self.shape, numpy.float)
     self.index = 0
 
 
   def clear(self):
-    self.buf = numpy.zeros(capacity, numpy.float)
+    self.buf = numpy.zeros(self.shape, numpy.float)
     self.index = 0
   
 
@@ -21,7 +22,11 @@ class CircularBuffer(object):
   
 
   def getCapacity(self):
-    return self.capacity
+    return self.shape[0]
+
+
+  def getWidth(self):
+    return self.shape[1]
 
 
   def getData(self):
@@ -29,20 +34,20 @@ class CircularBuffer(object):
 
 
   # index increments before adding an entry so index points to current entry
-  def append(self, val):
-    self.index = (self.index+1) % self.capacity
-    self.buf[self.index] = val
+  def append(self, vals):
+    self.index = (self.index+1) % self.shape[0]
+    self.buf[self.index,:] = vals
 
 
   def get(self, index=None, offset=None):
     if index is not None:
-      index %= self.capacity
+      index %= self.shape[0]
     elif offset is not None:
-      index = (self.index + offset) % self.capacity
+      index = (self.index + offset) % self.shape[0]
     else:
       index = self.index
 
-    return self.buf[index]
+    return self.buf[index,:]
 
 
   def __str__(self):
@@ -55,9 +60,9 @@ class CircularBuffer(object):
     if n is None:
       tmp = self.buf
     else:
-      tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
+      tmp = numpy.take(self.buf, range(end-n, end), axis=0, mode="wrap")
     
-    return func(tmp)
+    return func(tmp, axis=0)
 
 
   def median(self, n=None):
@@ -82,28 +87,141 @@ class CircularBuffer(object):
 
   def max(self, n=None):
     """ Max of last N elements before current index """
-    return self.op(nump.max, n=n)
+    return self.op(numpy.max, n=n)
 
 
   def mean(self, n=None):
     """ Mean of last N elements before current index """
-    return self.op(nump.mean, n=n)
+    return self.op(numpy.mean, n=n)
 
 
   def deriv(self, n):
+    return self.buf[self.index,:] - self.buf[(self.index-n)%self.shape[0],:]
+
+
+#  def ema(self, n):
+#    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
+#    return pandas.stats.moments.ewma(tmp, span=n)[-1]
+
+
+#  def emstd(self, n):
+#    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
+#    return pandas.stats.moments.ewmstd(tmp, span=n)[-1]
+#
+#
+#  def ma(self, n):
+#    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
+#    return pandas.stats.moments.rolling_mean(tmp, n)[-1]
+
+
+#  def mstd(self, n, end=0):
+#    end = self.index + end + 1
+#    
+#    tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
+#    return pandas.stats.moments.rolling_std(tmp, n)[-1]
+
+
+
+class CircularBuffer(object):
+  def __init__(self, capacity):
+    self.capacity = capacity
+    self.buf = numpy.zeros(capacity, numpy.float)
+    self.index = 0
+  
+  
+  def clear(self):
+    self.buf = numpy.zeros(capacity, numpy.float)
+    self.index = 0
+  
+  
+  def getIndex(self):
+    return self.index
+  
+  
+  def getCapacity(self):
+    return self.capacity
+  
+  
+  def getData(self):
+    return self.buf
+  
+  
+  # index increments before adding an entry so index points to current entry
+  def append(self, val):
+    self.index = (self.index+1) % self.capacity
+    self.buf[self.index] = val
+  
+  
+  def get(self, index=None, offset=None):
+    if index is not None:
+      index %= self.capacity
+    elif offset is not None:
+      index = (self.index + offset) % self.capacity
+    else:
+      index = self.index
+    
+    return self.buf[index]
+  
+  
+  def __str__(self):
+    return "CircularBuffer: index=%d\n%s" % (self.index, str(self.buf))
+  
+  
+  def op(self, func, n=None, end=0):
+    """ Apply a function to the last N elements before current index """
+    end = self.index + end + 1
+    if n is None:
+      tmp = self.buf
+    else:
+      tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
+    
+    return func(tmp)
+  
+  
+  def median(self, n=None):
+    """ Median of last N elements before current index """
+    return self.op(numpy.median, n=n)
+  
+  
+  def std(self, n=None, end=0):
+    """ Standard deviation of last N elements before current index """
+    return self.op(numpy.std, n=n, end=end)
+  
+  
+  def mad(self, n=None):
+    """ MAD of last N elements before current index """
+    return self.op(mad, n=n)
+  
+  
+  def min(self, n=None):
+    """ Min of last N elements before current index """
+    return self.op(numpy.min, n=n)
+  
+  
+  def max(self, n=None):
+    """ Max of last N elements before current index """
+    return self.op(numpy.max, n=n)
+  
+  
+  def mean(self, n=None):
+    """ Mean of last N elements before current index """
+    return self.op(numpy.mean, n=n)
+  
+  
+  def deriv(self, n):
     return self.buf[self.index] - self.buf[(self.index-n)%self.capacity]
-
-
+  
+  
   def ema(self, n):
     tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
     return pandas.stats.moments.ewma(tmp, span=n)[-1]
-
-
+  
+  
   def emstd(self, n):
     tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
     return pandas.stats.moments.ewmstd(tmp, span=n)[-1]
-
-
+  
+  
   def ma(self, n):
     tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
     return pandas.stats.moments.rolling_mean(tmp, n)[-1]
@@ -111,7 +229,7 @@ class CircularBuffer(object):
 
 #  def mstd(self, n, end=0):
 #    end = self.index + end + 1
-#    
+#
 #    tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
 #    return pandas.stats.moments.rolling_std(tmp, n)[-1]
 
