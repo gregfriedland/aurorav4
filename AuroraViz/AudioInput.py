@@ -36,16 +36,13 @@ class AudioInput(object):
     self.stream.close()
   
   
-  def hasNewData(self):
-    return self.streamData is not None
-  
-  
-  def getData(self):
-    return self.streamData
-  
-  
-  def clearData(self):
-    """ Reset data so hasNewData() returns False until new data is available """
+  def get(self):
+    """ Blocks until data is received from the audio input """
+    while self.streamData is None: time.sleep(0.003)
+    data = self.streamData
+
     self.streamData = None
+    return data
+  
 
 
