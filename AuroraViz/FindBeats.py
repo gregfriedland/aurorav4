@@ -8,11 +8,34 @@ import numpy
 def map(x, in_min, in_max, out_min, out_max):
   return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min
 
+
 def constrain(val, low, hi):
   return min(max(low, val), hi)
 
-def ema(prev, new, n):
-  return prev + 1.0/n * (new - prev)
+
+def ma(prev, new, n):
+  return prev + 1.0/n * (new - prev) # prev + new/n - prev/n = prev*((n-1)/n) + new/n = (prev*(n-1) + new)/n
+
+
+def ema(prev, new, a):
+  return a*prev + (1 - a) * new
+
+
+class MovingStd(object):
+  def __init__(self, shape, a):
+    self.a = a
+    self.var = numpy.zeros(shape, numpy.float)
+    self.ema = numpy.zeros(shape, numpy.float)
+
+  def update(self, vals):
+    emaNew = ema(self.ema, vals, self.a)
+    self.var = self.a * (self.var + (1 - self.a) * (vals - self.ema)**2)
+    self.ema = emaNew
+  
+  def get(self):
+    return numpy.sqrt(self.var)
+
+
 
 def chunks(l, n):
   """ Yield successive n-sized chunks from l. """
@@ -29,10 +52,11 @@ class FindBeatParams(object):
     self.minOnsetsGroup = 1    # how many onests needed within groups
     self.minOnsetsOut = 1      # how many onsets needed after grouping
     self.minOnsetsPreGroup = 1 # how many total onsets needed before grouping (applied first)
-    self.histSize = 100
+    #self.histSize = 100
     self.beatHoldTime = 0.25
     self.beatWaitTime = 0.4
     self.avgWindow = 3
+    self.stdAlpha = 0.01 # weight of contribution of new values to exponentionally weighted moving std (lower means slower decay of previous value)
     self.derivDist = 2
     self.derivActions = []
     self.fftWindow = None
@@ -49,12 +73,14 @@ class FindBeats(object):
   def __init__(self, audioInput, params):
     self.audioInput = audioInput
     self.params = params
+    #self.histSize = max(self.params.derivDist, self.params.onsetWait)
 
-    self.energies = CircularBuffer2D(params.histSize, params.numCalcBands)
-    self.meanEnergies = CircularBuffer2D(params.histSize, params.numCalcBands)
-    self.derivEnergies = CircularBuffer2D(params.histSize, params.numCalcBands)
-    self.derivCuttofEs = CircularBuffer2D(params.histSize, params.numCalcBands)
-    self.onsets = CircularBuffer2D(params.histSize, params.numCalcBands)
+    #self.energies = CircularBuffer2D(params.histSize, params.numCalcBands)
+    self.meanEnergies = CircularBuffer2D(self.params.derivDist+1, params.numCalcBands)
+    #self.derivEnergies = CircularBuffer2D(params.histSize, params.numCalcBands)
+    #self.derivCuttofEs = CircularBuffer2D(params.histSize, params.numCalcBands)
+    self.onsets = CircularBuffer2D(self.params.onsetWait, params.numCalcBands)
+    self.derivEMStd = MovingStd((params.numCalcBands), 1-params.stdAlpha)
     
     self.lastBeatTimesCalc = numpy.zeros(params.numCalcBands, numpy.float)
     self.lastBeatTimesGroup = numpy.zeros(params.numGroupBands, numpy.float)
@@ -179,12 +205,10 @@ class FindBeats(object):
   # apply windowing to the spectral fluxes (will return 0 for edge bands)
   def _findOnsets(self, energies):
     # determine spectral fluxes of the moving avg of the energies
-    self.energies.append(energies)
-    emas = ema(self.meanEnergies.get(), energies, self.params.avgWindow)
-    self.meanEnergies.append(emas)
+    #self.energies.append(energies)
+    mas = ma(self.meanEnergies.get(), energies, self.params.avgWindow)
+    self.meanEnergies.append(mas)
     
-    stdDerivEs = self.derivEnergies.std(n=80)
-
     if "max" in self.params.derivActions:
       derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
       #print derivEs.shape, (3, 64)
@@ -205,7 +229,8 @@ class FindBeats(object):
       hasRecentOnsets = pastOnsets.sum(axis=0) >= 1
       derivEs *= 1-hasRecentOnsets
 
-    self.derivEnergies.append(derivEs)
+#    stdDerivEs1 = self.derivEnergies.std(n=80) # FIX
+    #self.derivEnergies.append(derivEs)
     
     # set fluxes to zero if they are not increasing
 #    if "increasing" in self.params.derivActions:
@@ -213,13 +238,21 @@ class FindBeats(object):
 #      tmp = numpy.zeros(derivEsAll.shape, numpy.float)
 #      tmp[1:,:] = mask * derivEsAll[1:,:]
 #      derivEsAll = tmp
-    
+
+    # get the moving standard deviation, then update it with the new values
+    stdDerivEs = self.derivEMStd.get()
+#    print stdDerivEs1[:10]
+#    print stdDerivEs[:10]
+#    print numpy.abs(stdDerivEs1 - stdDerivEs).max()
+#    print
+    self.derivEMStd.update(derivEs)
+
     derivCutoffEs = self.params.sensitivity * stdDerivEs
     onsets = derivEs > derivCutoffEs
     
     self.onsets.append(onsets)
 
-    return {"energy":self.energies.get(), "meanE":self.meanEnergies.get(), "derivE":derivEs,
+    return {"energy":energies, "meanE":self.meanEnergies.get(), "derivE":derivEs,
       "derivCutoffE":derivCutoffEs, "onset":onsets }
 
 

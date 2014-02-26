@@ -1,6 +1,5 @@
 import pyaudio
 import numpy
-import scipy
 import time
 
 
