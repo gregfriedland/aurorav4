@@ -1,9 +1,9 @@
 import sys, time, numpy
 import pygame
 from AuroraViz.AudioInput import AudioInput
-from AuroraViz.FindBeats import FindBeats
+from AuroraViz.FindBeats import FindBeats, FindBeatParams
+from collections import OrderedDict
 
-inner = lambda x: numpy.prod(x[1:-1])
 
 # songs:
 # 1) hey ya
@@ -12,58 +12,71 @@ inner = lambda x: numpy.prod(x[1:-1])
 # 4) black dog
 # 5) power of love
 # 6) yer so bad
+# 7) use me
+# 8) terrapin station
+# 9) every breath you take
+#10) like a rolling stone
+#11) one (warren haynes)
+#12) green onions
+#13) superstition
+#14) harrisburg
+#15) u can't touch this
+#16) take on me
+#17) more than words
+#18) desert eagle (ratatat)
+#19) free falling
+#20) forever
+#21) don't think twice it's alright (joan baez)
+#22) blackbird (csn)
+#23) landslide
+
+# Best so far:
+# 8:good, 9:mostly very good, 2:excellent, 1:very good (mostly all-channel beats?), 5:mostly very good, 12:excellent
+# 14:ok, 15:very good, 11: mostly very good, 16:very good, 17: very good, 10:good 6:moslty good?, 18:good
+# increasing only, higher minonsets, lower sensitivity
+#PLOT_BANDS = (8, 20, 50)
+#params = FindBeatParams(64, 64, minOnsetsOut=15, minOnsetsGroup=1, beatHoldTime=0.25, beatWaitTime=0.25,
+#                        logScale=True, frameSize=1024, energyScale=6,
+#                        avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
+#                        onsetWait=5)
 
 
-# some windowing, simultaneous onsets
-# 2:pretty good (some beats off; missed some), 4:ok, 5:good
-#WINDOW, WINDOW_FUNC, FRAME_SIZE, AVG_WINDOW, DERIV_DIST, DERIV_FUNC = [0.5,1,0.5], numpy.prod, 1024, 3, 2, numpy.max
-#NUM_BANDS, PLOT_BANDS, MIN_ONSETS, ONSET_CHECK, SCALE = 5, [0,2,4], 2, None, 3
-
-# no windowing, simulatenous onsets
-# 2:pretty good (misses some beats), 5:good
-#WINDOW, WINDOW_FUNC, FRAME_SIZE, AVG_WINDOW, DERIV_DIST, DERIV_FUNC = None, None, 1024, 3, 2, numpy.max
-#NUM_BANDS, PLOT_BANDS, MIN_ONSETS, ONSET_CHECK, SCALE = 5, [0,1,2,3,4], 2, None, 3
-
-def last(x, axis=0):
-  return x[:,-1]
-
-# no windowing, simulatenous onsets with using lots of channels; Frequencies: [279 2605 8634]
-BEAT_HOLD_TIME, BEAT_WAIT_TIME, LOG_SCALE = 0.25, 0.25, False
-WINDOW, WINDOW_FUNC, FRAME_SIZE, AVG_WINDOW, DERIV_DIST, DERIV_FUNC = None, None, 1024, 1, 2, last
-NUM_BANDS, PLOT_BANDS, MIN_ONSETS, ONSET_CHECK, SENSITIVITY = 64, [0,1,8], 3, None, 3.5
-LOG_SCALE = False
-
-# no windowing, simulatenous onsets with using lots of channels; Frequencies: [279 2605 8634]
-#WINDOW, WINDOW_FUNC, FRAME_SIZE, AVG_WINDOW, DERIV_DIST, DERIV_FUNC = None, None, 512, 3, 2, numpy.max
-#NUM_BANDS, PLOT_BANDS, MIN_ONSETS, ONSET_CHECK, SCALE = 512, [5,6,7, 29,30,31, 99,100,101], 3, "neighbor", 2.5
-#LOG_SCALE = False
+# linear scale, simulatenous onsets with using lots of non log scale channels; Frequencies: [172, 947, 4823]
+# 1) excellent (misses a few beats), 5) excellent, 6) pretty good?
+# minOnsets=5 seems to be important
+#PLOT_BANDS = [0,2,12]
+#params = FindBeatParams(64, 64, minOnsetsOut=5, minOnsetsGroup=1, beatHoldTime=0.25, beatWaitTime=0.25,
+#                        logScale=False, frameSize=1024, energyScale=6,
+#                        avgWindow=2, derivDist=3, derivActions=["sum"], onsetCheck=None, sensitivity=3.5)
 
 
-## Out of contention
 
-# lots of windowing, simultaneous onsets
-# 6:pretty ok (weird timing)
-#WINDOW, WINDOW_FUNC = [1,1,1,1,1], numpy.prod
-#NUM_BANDS, PLOT_BANDS, MIN_ONSETS, ONSET_CHECK = 11, [2,5,8], 2, None
+# onset grouping
+#1:excellent, 6:poor, 14:poor, 12:excellent, 19:good, 7:good, 2:very good, 20:very good, 21:good, 22:fair, 23:poort
+PLOT_BANDS = range(100)
+params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=10, beatHoldTime=0.25, beatWaitTime=0.25,
+                        logScale=True, frameSize=1024, energyScale=6,
+                        avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
+                        onsetWait=5)
 
-# some windowing, no simultaneous onsets
-# 1:fair (too many beats)
-#WINDOW, WINDOW_FUNC = [0.5,1,0.5], numpy.prod
-#NUM_BANDS, PLOT_BANDS, MIN_ONSETS, ONSET_CHECK = 5, [0,2,4], 1, None
 
-PARAM_COLORS = {"energy":(0,255,0),
-                "meanE":(255,0,0),
-                "derivE":(255,255,0),
-                "derivCutoffE":(0,255,255),
-                "onset":(40,40,40),
-                "beat":(255,255,255)
-                }
 
-WIDTH = 1000
+
+
+PARAM_COLORS = OrderedDict([#("energy",(0,128,0,128)),
+                            #("derivCutoffE",(0,255,255,128)),
+                            #("onset",(60,60,60)),
+                            ("onset",(255,0,0)),
+                            ("beat",(128,128,128, 128)),
+                            #("meanE",(255,0,0,128)),
+                            #("derivE",(255,255,0,128)),
+                            ])
+
+WIDTH = 1200
 HEIGHT = 801
 BEAT_AREA_WIDTH = 200
 BEAT_CIRCLE_RADIUS = HEIGHT / len(PLOT_BANDS) / 3
-XINCR = 10
+XINCR = 6
 PLOT = True
 
 
@@ -73,13 +86,11 @@ if __name__ == "__main__":
   display = pygame.display.set_mode((WIDTH, HEIGHT))
   display.fill((0,0,0))
 
-  ai = AudioInput(frameSize=FRAME_SIZE)
-  fb = FindBeats(ai, NUM_BANDS, avgWindow=AVG_WINDOW, derivDist=DERIV_DIST, derivFunc=DERIV_FUNC, beatHoldTime=BEAT_HOLD_TIME,
-                 beatWaitTime=BEAT_WAIT_TIME)
+  ai = AudioInput(frameSize=params.frameSize)
+  fb = FindBeats(ai, params)
                  
-  beatResults = fb.findBeats(fftWindow=None, numBands=NUM_BANDS, logScale=LOG_SCALE,
-                                sensitivity=SENSITIVITY, minOnsets=MIN_ONSETS, onsetCheck=ONSET_CHECK)
-  print "Frequencies:", [int(beatResults[b]["freq"]) for b in PLOT_BANDS]
+  beatResultsGroup, beatResults = fb.findBeats()
+  print "Frequencies:", [int(beatResultsGroup["freq"][b]) for b in range(params.numGroupBands)]
 
   panelHeight = HEIGHT/len(PLOT_BANDS)
   lastBeatResults = None
@@ -96,9 +107,7 @@ if __name__ == "__main__":
       continue
   
 
-    beatResults = fb.findBeats(fftWindow=None, numBands=NUM_BANDS, logScale=LOG_SCALE,
-                               sensitivity=SENSITIVITY, minOnsets=MIN_ONSETS, onsetCheck=ONSET_CHECK)
-    for band in range(NUM_BANDS): beatResults[band]["beat"] *= 0.5
+    beatResultsGroup, beatResults = fb.findBeats()
 
     # plot the params over time
     if PLOT:
@@ -106,10 +115,14 @@ if __name__ == "__main__":
         for panelNum, band in enumerate(PLOT_BANDS):
           #print calcBeatsResult[band]
           for param, color in PARAM_COLORS.items():
-            pygame.draw.line(display, color, (x-XINCR,panelHeight*(panelNum+1) - lastBeatResults[band][param]*panelHeight),
-                               (x,panelHeight*(panelNum+1) - beatResults[band][param]*panelHeight))
+            lastVal, currVal = lastBeatResults[param][band], beatResults[param][band]
+            if param == "beat": lastVal, currVal = lastVal/2.0, currVal/2.0 # make beats shorter
+            
+            #print param, lastVal, currVal
+            pygame.draw.line(display, color, (x-XINCR,panelHeight*(panelNum+1) - lastVal*panelHeight),
+                               (x,panelHeight*(panelNum+1) - currVal*panelHeight))
 
-          beatIntensity = beatResults[band]["beat"]
+          beatIntensity = beatResults["beat"][band]
           pygame.draw.circle(display, (0, 255*beatIntensity,0), (WIDTH-BEAT_AREA_WIDTH/2, int(panelHeight*(panelNum+0.5))), BEAT_CIRCLE_RADIUS)
     
       pygame.display.flip()
