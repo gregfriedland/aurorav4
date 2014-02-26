@@ -36,7 +36,8 @@ class AudioInput(object):
   
   def get(self):
     """ Blocks until data is received from the audio input """
-    while self.streamData is None: time.sleep(0.003)
+    while self.streamData is None:
+      time.sleep(0.003)
     data = self.streamData
 
     self.streamData = None

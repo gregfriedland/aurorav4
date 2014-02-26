@@ -28,9 +28,12 @@ class MovingStd(object):
     self.ema = numpy.zeros(shape, numpy.float)
 
   def update(self, vals):
-    emaNew = ema(self.ema, vals, self.a)
-    self.var = self.a * (self.var + (1 - self.a) * (vals - self.ema)**2)
-    self.ema = emaNew
+    #emaNew = ema(self.ema, vals, self.a)
+    diff = vals - self.ema
+    incr = (1 - self.a) * diff
+    self.ema += incr
+    
+    self.var = self.a * (self.var + diff * incr)
   
   def get(self):
     return numpy.sqrt(self.var)
@@ -76,7 +79,7 @@ class FindBeats(object):
     #self.histSize = max(self.params.derivDist, self.params.onsetWait)
 
     #self.energies = CircularBuffer2D(params.histSize, params.numCalcBands)
-    self.meanEnergies = CircularBuffer2D(self.params.derivDist+1, params.numCalcBands)
+    self.meanEnergies = CircularBuffer2D(self.params.derivDist, params.numCalcBands)
     #self.derivEnergies = CircularBuffer2D(params.histSize, params.numCalcBands)
     #self.derivCuttofEs = CircularBuffer2D(params.histSize, params.numCalcBands)
     self.onsets = CircularBuffer2D(self.params.onsetWait, params.numCalcBands)
@@ -205,21 +208,23 @@ class FindBeats(object):
   # apply windowing to the spectral fluxes (will return 0 for edge bands)
   def _findOnsets(self, energies):
     # determine spectral fluxes of the moving avg of the energies
-    #self.energies.append(energies)
     mas = ma(self.meanEnergies.get(), energies, self.params.avgWindow)
-    self.meanEnergies.append(mas)
     
     if "max" in self.params.derivActions:
-      derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
+      derivEs = mas - self.meanEnergies.getData()
+      #derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
       #print derivEs.shape, (3, 64)
       derivEs = derivEs.max(axis=0)
     elif "sum" in self.params.derivActions:
-      derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
+      derivEs = mas - self.meanEnergies.getData()
+#      derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
       #print derivEs.shape, (3, 64)
       derivEs = derivEs.sum(axis=0)
     else:
       derivEs = self.meanEnergies.deriv(self.params.derivDist)
-    
+
+    self.meanEnergies.append(mas)
+
     # first find the derivEs (the flux) and its recent variance
     derivEs = numpy.clip(derivEs, 0, numpy.inf)
 
@@ -279,10 +284,15 @@ class FindBeats(object):
   
     beats = numpy.zeros(onsets.shape, numpy.bool)
     beats[holding] = True
-    beats[~holding & waiting] = False
-    beats[~holding & ~waiting & enoughOnsets] = True
-    lastBeatTimes[~holding & ~waiting & enoughOnsets] = currentTime
-    
+#    beats[~holding & waiting] = False
+#    beats[~holding & ~waiting & enoughOnsets] = True
+#    lastBeatTimes[~holding & ~waiting & enoughOnsets] = currentTime
+    waitingNotHolding = ~holding & waiting
+    beats[waitingNotHolding] = False
+    enoughOnsetsNotWaitingNotHolding = ~holding & ~waiting & enoughOnsets
+    beats[enoughOnsetsNotWaitingNotHolding] = True
+    lastBeatTimes[enoughOnsetsNotWaitingNotHolding] = currentTime
+
     return beats
 #    print "onsets ", self.onsets.astype(int)[:15]
 #    print "holding", holding.astype(int)[:15]
