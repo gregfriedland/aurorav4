@@ -1,5 +1,4 @@
 import numpy
-import pandas
 
 def mad(arr):
   return numpy.median(numpy.abs(arr - numpy.median(arr)))

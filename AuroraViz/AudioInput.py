@@ -2,7 +2,6 @@ import pyaudio
 import numpy
 import scipy
 import time
-import pandas
 
 
 class AudioInput(object):
