@@ -1,5 +1,7 @@
+PLOT = False
+
 import sys, time, numpy
-import pygame
+if PLOT: import pygame
 from AuroraViz.AudioInput import AudioInput
 from AuroraViz.FindBeats import FindBeats, FindBeatParams
 from collections import OrderedDict
@@ -77,14 +79,14 @@ HEIGHT = 801
 BEAT_AREA_WIDTH = 200
 BEAT_CIRCLE_RADIUS = HEIGHT / len(PLOT_BANDS) / 3
 XINCR = 6
-PLOT = True
 
 
 
 if __name__ == "__main__":
-  pygame.init()
-  display = pygame.display.set_mode((WIDTH, HEIGHT))
-  display.fill((0,0,0))
+  if PLOT:
+    pygame.init()
+    display = pygame.display.set_mode((WIDTH, HEIGHT))
+    display.fill((0,0,0))
 
   ai = AudioInput(frameSize=params.frameSize)
   fb = FindBeats(ai, params)
@@ -98,19 +100,18 @@ if __name__ == "__main__":
   pause = False
 
   while True:
-    # pause the plotting if any key is pressed
-    events = pygame.event.get()
-    if pygame.KEYUP in [event.type for event in events]: pause = False
-    if pygame.KEYDOWN in [event.type for event in events]: pause = True
-    if pause:
-      time.sleep(0.01)
-      continue
-  
-
     beatResultsGroup, beatResults = fb.findBeats()
 
     # plot the params over time
     if PLOT:
+      # pause the plotting if any key is pressed
+      events = pygame.event.get()
+      if pygame.KEYUP in [event.type for event in events]: pause = False
+      if pygame.KEYDOWN in [event.type for event in events]: pause = True
+      if pause:
+        time.sleep(0.01)
+        continue
+
       if lastBeatResults is not None:
         for panelNum, band in enumerate(PLOT_BANDS):
           #print calcBeatsResult[band]
