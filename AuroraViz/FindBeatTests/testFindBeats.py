@@ -1,4 +1,5 @@
 PLOT = False
+PLOT_GROUPS = True
 
 import sys, time, numpy
 if PLOT: import pygame
@@ -55,24 +56,28 @@ from collections import OrderedDict
 
 # onset grouping
 #1:excellent, 6:poor, 14:poor, 12:excellent, 19:good, 7:good, 2:very good, 20:very good, 21:good, 22:fair, 23:poort
-PLOT_BANDS = range(100)
+if PLOT_GROUPS:
+  PLOT_BANDS = range(6)
+else:
+  PLOT_BANDS = range(100)
 params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=10, beatHoldTime=0.25, beatWaitTime=0.25,
                         logScale=True, frameSize=1024, energyScale=6,
                         avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
                         onsetWait=5)
 
 
-
-
-
-PARAM_COLORS = OrderedDict([#("energy",(0,128,0,128)),
-                            #("derivCutoffE",(0,255,255,128)),
-                            #("onset",(60,60,60)),
+if PLOT_GROUPS:
+  PARAM_COLORS = OrderedDict([#("energy",(0,128,0,128)),
+                            ("derivCutoffE",(0,255,255,128)),
                             ("onset",(255,0,0)),
                             ("beat",(128,128,128, 128)),
-                            #("meanE",(255,0,0,128)),
-                            #("derivE",(255,255,0,128)),
+                            ("meanE",(0,0,255)),
+                            ("derivE",(255,255,0,128)),
                             ])
+else:
+  PARAM_COLORS = OrderedDict([("onset",(255,0,0)),
+                              ("beat",(128,128,128, 128)),
+                              ])
 
 WIDTH = 1200
 HEIGHT = 801
@@ -100,7 +105,12 @@ if __name__ == "__main__":
   pause = False
 
   while True:
-    beatResultsGroup, beatResults = fb.findBeats()
+    beatResultsGroup, beatResultsAll = fb.findBeats()
+    if PLOT_GROUPS:
+      beatResults = beatResultsGroup
+    else:
+      beatResults = beatResultsAll
+
 
     # plot the params over time
     if PLOT:
