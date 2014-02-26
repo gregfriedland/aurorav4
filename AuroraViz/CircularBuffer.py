@@ -49,12 +49,14 @@ class CircularBuffer2D(object):
 #    return self.buf[index,:]
 #
 
-  def get(self, n=1, end=0):
+  def get(self, n=1):
     """ Get the last N elements before current index """
-    def _get(x, axis=0): return x
-    tmp = self.op(_get, n=n, end=end)
-    if n==1: return tmp[0,:]
-    else: return tmp
+    if n == 1:
+      return self.buf[self.index]
+    elif n is None:
+      return self.buf
+    else:
+      return numpy.take(self.buf, range(self.index+1-n, self.index+1), axis=0, mode="wrap")
 
 
   def __str__(self):
@@ -77,9 +79,9 @@ class CircularBuffer2D(object):
     return self.op(numpy.median, n=n)
 
 
-  def std(self, n=None, end=0):
+  def std(self, n=None):
     """ Standard deviation of last N elements before current index """
-    return self.op(numpy.std, n=n, end=end)
+    return self.op(numpy.std, n=n)
 
 
   def mad(self, n=None):
@@ -174,12 +176,12 @@ class CircularBuffer(object):
     return "CircularBuffer: index=%d\n%s" % (self.index, str(self.buf))
   
   
-  def op(self, func, n=None, end=0):
+  def op(self, func, n=None):
     """ Apply a function to the last N elements before current index """
-    end = self.index + end + 1
     if n is None:
       tmp = self.buf
     else:
+      end = self.index + 1
       tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
     
     return func(tmp)
@@ -190,9 +192,9 @@ class CircularBuffer(object):
     return self.op(numpy.median, n=n)
   
   
-  def std(self, n=None, end=0):
+  def std(self, n=None):
     """ Standard deviation of last N elements before current index """
-    return self.op(numpy.std, n=n, end=end)
+    return self.op(numpy.std, n=n)
   
   
   def mad(self, n=None):

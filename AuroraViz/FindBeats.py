@@ -137,7 +137,7 @@ class FindBeats(object):
     
     fft = numpy.fft.rfft(data)/self.audioInput.frameSize
     #fft = numpy.real(fft)**2 + numpy.imag(fft)**2
-    fft = numpy.absolute(fft)**2
+    fft = numpy.square(numpy.absolute(fft))
     #fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
   
     return fft
@@ -198,10 +198,17 @@ class FindBeats(object):
 #    print energies2
 #    print
 
-    mask = 1-mask.astype(numpy.float)
-    energiesSum = (mask*energies).sum(axis=1)
-    energiesCount = mask.sum(axis=1)
+
+    # speed up
+    mask2 = 1-mask.astype(numpy.float)
+    energiesSum = (mask2*energies).sum(axis=1)
+    energiesCount = mask2.sum(axis=1)
     energies3 = energiesSum/energiesCount
+    
+#    print energies[:2,:10]
+#    print ~mask[:2,:10]
+#    print energies[~mask][:20]
+#    print
 #    print mask
 #    print energies3
 #    print
@@ -236,7 +243,7 @@ class FindBeats(object):
 
     # if an onset has occurred recently, don't record this derivE
     if self.params.onsetWait > 0:
-      pastOnsets = self.onsets.get(n=self.params.onsetWait)
+      pastOnsets = self.onsets.getData()
       hasRecentOnsets = pastOnsets.sum(axis=0) >= 1
       derivEs *= 1-hasRecentOnsets
 
