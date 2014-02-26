@@ -92,8 +92,8 @@ class FindBeats(object):
     self.channelMap = self._getChannelMap()
     self.audioInput.start()
 
-    fft, fftFreqs = self._calcFFT(fftWindow=self.params.fftWindow)
-    self.freqs = self._getFreqs(fftFreqs)
+    #fft = self._calcFFT(fftWindow=self.params.fftWindow)
+    self.freqs = self._getFreqs()
 
 
   def stop(self):
@@ -101,7 +101,7 @@ class FindBeats(object):
   
   
   def findBeats(self):
-    fft, fftFreqs = self._calcFFT(fftWindow=self.params.fftWindow)
+    fft = self._calcFFT(fftWindow=self.params.fftWindow)
     #freqs = self._getFreqs(fftFreqs)
     energies = self._getEnergies(fft)
 
@@ -117,14 +117,18 @@ class FindBeats(object):
     reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
     if self.params.numCalcBands != self.params.numGroupBands:
       # beats should showing grouping
-      results["beat"] = [numpy.repeat(reducedResults["beat"][band],self.params.numCalcBands/self.params.numGroupBands) for band in range(self.params.numGroupBands)]
-      results["beat"] = numpy.concatenate(results["beat"])
+      #results["beat"] = [numpy.repeat(reducedResults["beat"][band],self.params.numCalcBands/self.params.numGroupBands) for band in range(self.params.numGroupBands)]
+      #results["beat"] = numpy.concatenate(results["beat"])
+      results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
     else:
       results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
     
     return reducedResults, results
   
   
+#  def _getFreqs(self):
+#    fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+
   def _calcFFT(self, fftWindow=None):
     data = self.audioInput.get()
 
@@ -132,14 +136,16 @@ class FindBeats(object):
       data = numpy.hanning(len(data)) * data
     
     fft = numpy.fft.rfft(data)/self.audioInput.frameSize
-    fft = numpy.real(fft)**2 + numpy.imag(fft)**2
-    fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+    #fft = numpy.real(fft)**2 + numpy.imag(fft)**2
+    fft = numpy.absolute(fft)**2
+    #fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
   
-    return fft, fftFreqs
+    return fft
 
 
-  def _getFreqs(self, fftFreqs):
+  def _getFreqs(self):
     channels, mask = self.channelMap
+    fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
     freqs = fftFreqs.take(channels)
     return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1).data
 
@@ -309,22 +315,31 @@ class FindBeats(object):
     if ncb == ngb:
       #results["groupOnset"] = results["onset"]
       return results
-    assert(ngb < ncb)
+    assert(ngb < ncb and ncb % ngb == 0)
 
     # split the calculated bands evenly into groups
-    bandGroups = chunks(range(ncb), int(numpy.ceil(float(ncb)/ngb)))
+    #bandGroups = chunks(range(ncb), int(numpy.ceil(float(ncb)/ngb)))
+    bandsPerGroup = ncb / ngb
+    bandGroups = numpy.arange(ncb).reshape((ngb, bandsPerGroup))
+    mids = bandGroups[:,bandsPerGroup/2]
 
     # look for numOnsets > minOnsetsGroup to determine if there's an onset for this outBand
+    
     onsetsCalc = results["onset"]
-    groupOnsets = numpy.zeros(ngb, numpy.bool)
-    mids = numpy.zeros(ngb, numpy.int)
+    if onsetsCalc.sum(axis=0) >= self.params.minOnsetsPreGroup:
+      numGroupOnsets = numpy.take(onsetsCalc, bandGroups).sum(axis=1)
+      groupOnsets = numGroupOnsets >= self.params.minOnsetsGroup
+    else:
+      groupOnsets = numpy.zeros(ngb, numpy.bool)
     
-    for band, group in enumerate(bandGroups):
-      if onsetsCalc.sum(axis=0) >= self.params.minOnsetsPreGroup:
-        numGroupOnsets = numpy.take(onsetsCalc, group).sum()
-        groupOnsets[band] = numGroupOnsets >= self.params.minOnsetsGroup
-      mids[band] = group[len(group)/2]
+    # speed up
+#    for band, group in enumerate(bandGroups):
+#      if onsetsCalc.sum(axis=0) >= self.params.minOnsetsPreGroup:
+#        numGroupOnsets = numpy.take(onsetsCalc, group).sum()
+#        groupOnsets[band] = numGroupOnsets >= self.params.minOnsetsGroup
+      #mids[band] = group[len(group)/2]
     
+#    mids = numpy.zeros(ngb, numpy.int)
     reducedResults = {}
     for key, vals in results.iteritems():
       reducedResults[key] = results[key].take(mids)
