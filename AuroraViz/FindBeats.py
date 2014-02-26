@@ -153,9 +153,25 @@ class FindBeats(object):
     
     channels, mask = self.channelMap
     energies = fft.take(channels)
-    energies = numpy.ma.masked_array(energies, mask).mean(axis=1)
+#    energies2 = numpy.ma.masked_array(energies, mask).mean(axis=1)
+#    print energies2
 
-    return energies.data
+#    maskNan = numpy.ones(mask.shape, numpy.float)
+#    maskNan[mask] = numpy.nan
+#    energies2 = numpy.nanmean(energies*maskNan, axis=1)
+#    print maskNan
+#    print energies2
+#    print
+
+    mask = 1-mask.astype(numpy.float)
+    energiesSum = (mask*energies).sum(axis=1)
+    energiesCount = mask.sum(axis=1)
+    energies3 = energiesSum/energiesCount
+#    print mask
+#    print energies3
+#    print
+
+    return energies3
 
 
   # Strategy: find the rate of change of the mean relative to a multiple of the rolling standard deviation
