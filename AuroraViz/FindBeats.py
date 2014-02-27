@@ -128,8 +128,11 @@ class FindBeats(object):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
     
-    fft = numpy.fft.rfft(data)/self.audioInput.frameSize
-    fft = numpy.square(numpy.absolute(fft).astype(numpy.float32))
+    # 5ms/call
+    fft = numpy.fft.rfft(data)
+    real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
+    fft = numpy.square(real/self.audioInput.frameSize) + numpy.square(imag/self.audioInput.frameSize)
+    #fft = numpy.square(numpy.absolute(fft).astype(numpy.float32))
     return fft
 
 
@@ -181,7 +184,7 @@ class FindBeats(object):
     energies = fft.take(channels)
 
     #### speed up
-    mask2 = 1-mask.astype(numpy.float32)
+    mask2 = ~mask
     energiesSum = (mask2*energies).sum(axis=1)
     energiesCount = mask2.sum(axis=1)
     energies3 = energiesSum/energiesCount
@@ -216,7 +219,7 @@ class FindBeats(object):
     if self.params.onsetWait > 0:
       pastOnsets = self.onsets.getData()
       hasRecentOnsets = pastOnsets.sum(axis=0) >= 1
-      derivEs *= 1-hasRecentOnsets
+      derivEs *= ~hasRecentOnsets
 
     # get the moving standard deviation, then update it with the new values
     stdDerivEs = self.derivEMStd.get()
@@ -235,8 +238,9 @@ class FindBeats(object):
   def _findBeats(self, onsets, lastBeatTimes):
     # then determine beats
     currentTime = time.time()
-    holding = currentTime - lastBeatTimes <= self.params.beatHoldTime
-    waiting = currentTime - lastBeatTimes <= self.params.beatWaitTime
+    timeDiff = currentTime - lastBeatTimes
+    holding = timeDiff <= self.params.beatHoldTime
+    waiting = timeDiff <= self.params.beatWaitTime
 
     minOnsets = self.params.minOnsetsOut
     numOnsets = onsets.sum()
