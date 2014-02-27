@@ -23,7 +23,7 @@ class AudioInput(object):
   
   def callback(self, in_data, frame_count, time_info, flags):
     if flags != 0:
-      if flags & pyaudio.paInputOverflow:   print "Input Overflow"
+      if flags & pyaudio.paInputOverflow:   print "IO"#"Input Overflow"
       if flags & pyaudio.paInputUnderflow:  print "Input Underflow"
       if flags & pyaudio.paOutputOverflow:  print "Output Overflow"
       if flags & pyaudio.paOutputUnderflow: print "Output Underflow"
@@ -46,7 +46,7 @@ class AudioInput(object):
     data = self.streamData
     self.streamData = None
 
-    print "%.3f" % (time.time() - self.lastGetTime)
+    print "  Data: %.3f" % (time.time() - self.lastGetTime)
     self.lastGetTime = time.time()
 
     return data

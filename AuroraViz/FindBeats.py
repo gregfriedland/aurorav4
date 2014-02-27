@@ -100,7 +100,11 @@ class FindBeats(object):
   
   
   def findBeats(self):
+    startTime = time.time()
     fft = self._calcFFT(fftWindow=self.params.fftWindow)
+    print "Wait: %.3f" % (time.time() - startTime)
+    startTime = time.time()
+    
     energies = self._getEnergies(fft)
 
     # transform energies to log scale
@@ -118,6 +122,7 @@ class FindBeats(object):
     else:
       results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
     
+    print "Find: %.3f" % (time.time() - startTime)
     return reducedResults, results
   
   # 5%
