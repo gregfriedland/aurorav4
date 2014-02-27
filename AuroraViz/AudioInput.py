@@ -47,12 +47,13 @@ class AudioInput(object):
     while True:
       n = len(self.streamData)
       if n >= self.multiple:
+        #print n, self.multiple
         break
       time.sleep(0.003)
 
     data = numpy.concatenate(self.streamData)
     self.streamData = []
-    print "##### Data (%d chunks: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
+    #print "##### Data (%d chunks: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
 
     self.lastGetTime = time.time()
     return data

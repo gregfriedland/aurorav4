@@ -4,7 +4,7 @@ import numpy
 
 
 LINE_PROFILE = False
-
+TIMING = False
 
 # otherwise the @profile decorators will get errors
 if not LINE_PROFILE:
@@ -21,7 +21,8 @@ class Timer:
     self.wall = time.time()
   
   def __exit__(self, *args):
-    print "%10s: cpu=%.3f wall=%.3f" % (self.name, time.clock() - self.cpu, time.time() - self.wall)
+    if TIMING:
+      print "%10s: cpu=%.3f wall=%.3f" % (self.name, time.clock() - self.cpu, time.time() - self.wall)
 
 
 
