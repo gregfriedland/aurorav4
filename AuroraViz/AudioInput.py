@@ -4,9 +4,13 @@ import time
 
 class AudioInput(object):
   def __init__(self, frameSize=1024, sampleRate=44100):
+    # the sound card on the BBB works best in 512 byte chunks
+    self.frameSize = 512
+    assert(frameSize%self.frameSize == 0)
+    self.multiple = frameSize / self.frameSize
+    
     self.stream = None
-    self.streamData = None
-    self.frameSize = frameSize
+    self.streamData = []
     self.sampleRate = sampleRate
     self.lastGetTime = time.time()
   
@@ -29,9 +33,9 @@ class AudioInput(object):
       if flags & pyaudio.paOutputUnderflow: print "Output Underflow"
       if flags & pyaudio.paPrimingOutput:   print "Priming Output"
     
-    self.streamData = numpy.fromstring(in_data,dtype=numpy.int16)
+    self.streamData.append(numpy.fromstring(in_data,dtype=numpy.int16))
 
-    return (self.streamData, pyaudio.paContinue)
+    return (None, pyaudio.paContinue)
   
   
   def stop(self):
@@ -40,13 +44,14 @@ class AudioInput(object):
   #@profile
   def get(self):
     """ Blocks until data is received from the audio input """
-    while self.streamData is None:
+    while len(self.streamData) < self.multiple:
       time.sleep(0.003)
 
-    data = self.streamData
-    self.streamData = None
+    print "##### Data (%d chunks): %.3f" % (len(self.streamData), time.time() - self.lastGetTime)
 
-    print "    Data: %.3f" % (time.time() - self.lastGetTime)
+    data = numpy.concatenate(self.streamData)
+    self.streamData = []
+
     self.lastGetTime = time.time()
 
     return data
