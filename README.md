@@ -84,11 +84,19 @@ Another downside, was that there was a lot of clutter with all the bolts keeping
     1. npm install zmq
 
 
+* Install audio requirements
+    1. sudo apt-get install alsa-base
+    1. sudo apt-get install libportaudio0 libportaudio2 libportaudiocpp0 portaudio19-dev
+    
+    
 * Install Python requirements
     1. sudo apt-get install python-dev python-pip
     1. sudo pip install cython pyzmq numpy pyserial
-    5. sudo apt-get install libjpeg8 libjpeg62-dev libfreetype6 libfreetype6-dev
-    6. Install PIL from [source](http://effbot.org/downloads/#pil) (following [this](http://stackoverflow.com/questions/8479344/pil-encoder-jpeg-not-available) advice if needed)
+    1. sudo apt-get install libjpeg8 libjpeg62-dev libfreetype6 libfreetype6-dev
+    1. Install PIL from [source](http://effbot.org/downloads/#pil) (following [this](http://stackoverflow.com/questions/8479344/pil-encoder-jpeg-not-available) advice if needed)
+    1.
+    1. pip install pyaudio
+
 
 
 * To get AuroraV4 and set it up

@@ -1,5 +1,5 @@
-PLOT = False
-PLOT_GROUPS = True
+PLOT = True
+PLOT_GROUPS = False
 
 import sys, time, numpy
 if PLOT: import pygame
@@ -32,6 +32,7 @@ from collections import OrderedDict
 #21) don't think twice it's alright (joan baez)
 #22) blackbird (csn)
 #23) landslide
+#24) tiny dancer
 
 # Best so far:
 # 8:good, 9:mostly very good, 2:excellent, 1:very good (mostly all-channel beats?), 5:mostly very good, 12:excellent
@@ -55,7 +56,7 @@ from collections import OrderedDict
 
 
 # onset grouping
-#1:excellent, 6:poor, 14:poor, 12:excellent, 19:good, 7:good, 2:very good, 20:very good, 21:good, 22:fair, 23:poort
+#1:excellent, 6:poor, 14:poor, 12:excellent, 19:good, 7:good, 2:very good, 20:very good, 21:good, 22:fair, 23:poor
 if PLOT_GROUPS:
   PLOT_BANDS = range(6)
 else:
@@ -67,16 +68,16 @@ params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=10, beatHol
 
 
 if PLOT_GROUPS:
-  PARAM_COLORS = OrderedDict([#("energy",(0,128,0,128)),
-                            ("derivCutoffE",(0,255,255,128)),
+  PARAM_COLORS = OrderedDict([#("energy",(0,128,0)),
+                            ("derivCutoffE",(0,255,255)),
                             ("onset",(255,0,0)),
-                            ("beat",(128,128,128, 128)),
+                            ("beat",(255,255,255)),
                             ("meanE",(0,0,255)),
-                            ("derivE",(255,255,0,128)),
+                            ("derivE",(255,255,0)),
                             ])
 else:
   PARAM_COLORS = OrderedDict([("onset",(255,0,0)),
-                              ("beat",(128,128,128, 128)),
+                              ("beat",(255,255,255)),
                               ])
 
 WIDTH = 1200
