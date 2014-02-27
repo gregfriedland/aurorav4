@@ -4,7 +4,7 @@ import numpy
 
 
 LINE_PROFILE = False
-TIMING = False
+TIMING = True
 
 # otherwise the @profile decorators will get errors
 if not LINE_PROFILE:

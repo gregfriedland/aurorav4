@@ -1,6 +1,8 @@
 import pyaudio
 import numpy
 import time
+from threading import Lock
+
 
 class AudioInput(object):
   def __init__(self, frameSize=1024, sampleRate=44100):
@@ -13,6 +15,7 @@ class AudioInput(object):
     self.streamData = []
     self.sampleRate = sampleRate
     self.lastGetTime = time.time()
+    self.lock = Lock()
   
   
   def start(self):
@@ -33,7 +36,8 @@ class AudioInput(object):
       if flags & pyaudio.paOutputUnderflow: print "Output Underflow"
       if flags & pyaudio.paPrimingOutput:   print "Priming Output"
     
-    self.streamData.append(numpy.fromstring(in_data,dtype=numpy.int16))
+    with self.lock:
+      self.streamData.append(numpy.fromstring(in_data,dtype=numpy.int16))
 
     return (None, pyaudio.paContinue)
   
@@ -51,12 +55,14 @@ class AudioInput(object):
         break
       time.sleep(0.003)
 
-    data = numpy.concatenate(self.streamData)
-    self.streamData = []
+
+    with self.lock:
+      data = self.streamData
+      self.streamData = []
     #print "##### Data (%d chunks: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
 
     self.lastGetTime = time.time()
-    return data
+    return numpy.concatenate(data)
   
 
 
