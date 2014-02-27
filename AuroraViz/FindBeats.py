@@ -1,8 +1,14 @@
-
-
 from AuroraViz.CircularBuffer import CircularBuffer2D
 import time
 import numpy
+
+
+LINE_PROFILE = False
+
+# otherwise the @profile decorators will get errors
+if not LINE_PROFILE:
+  def profile(ob):
+    return ob
 
 
 def map(x, in_min, in_max, out_min, out_max):
@@ -114,7 +120,8 @@ class FindBeats(object):
     
     return reducedResults, results
   
-
+  # 5%
+  @profile
   def _calcFFT(self, fftWindow=None):
     data = self.audioInput.get()
 
@@ -122,8 +129,7 @@ class FindBeats(object):
       data = numpy.hanning(len(data)) * data
     
     fft = numpy.fft.rfft(data)/self.audioInput.frameSize
-    fft = numpy.square(numpy.absolute(fft))
-    fft = fft.astype(numpy.float32)
+    fft = numpy.square(numpy.absolute(fft).astype(numpy.float32))
     return fft
 
 
@@ -166,7 +172,8 @@ class FindBeats(object):
 
       return channels, mask
 
-
+  # 5% (2%)
+  @profile
   def _getEnergies(self, fft):
     if self.params.numCalcBands == None: self.params.numCalcBands = len(fft)
     
@@ -185,6 +192,8 @@ class FindBeats(object):
   # Strategy: find the rate of change of the mean relative to a multiple of the rolling standard deviation
   # and allow requirement that multiple onsets occur at once
   # apply windowing to the spectral fluxes (will return 0 for edge bands)
+  # 7.5% (2.5%)
+  @profile
   def _findOnsets(self, energies):
     # determine spectral fluxes of the moving avg of the energies
     mas = ma(self.meanEnergies.get(), energies, self.params.avgWindow)
@@ -219,9 +228,10 @@ class FindBeats(object):
     self.onsets.append(onsets)
 
     return {"energy":energies, "meanE":self.meanEnergies.get(), "derivE":derivEs,
-      "derivCutoffE":derivCutoffEs, "onset":onsets }
+      "derivCutoffE":derivCutoffEs, "onset":onsets}
 
-
+  # 3% (2%)
+  @profile
   def _findBeats(self, onsets, lastBeatTimes):
     # then determine beats
     currentTime = time.time()
@@ -253,7 +263,8 @@ class FindBeats(object):
 
     return beats
 
-
+  # 3% (1%)
+  @profile
   def _groupResults(self, results):
     ncb, ngb = self.params.numCalcBands, self.params.numGroupBands
     
