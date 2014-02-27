@@ -22,7 +22,28 @@ class Timer:
   
   def __exit__(self, *args):
     if TIMING:
-      print "%10s: cpu=%.3f wall=%.3f" % (self.name, time.clock() - self.cpu, time.time() - self.wall)
+      print "%10s: %4.1fms" % (self.name, 1000*(time.time() - self.wall))
+
+
+# multi-passthrough timer
+#class RTimer:
+#  timers = {}
+#  
+#  def __init__(self, name, outputCount=100):
+#    self.name = name
+#    self.outputCount = outputCount
+#    timers[name] = [0,0]
+#  
+#  def __enter__(self):
+#    self.wall = time.time()
+#  
+#  def __exit__(self, *args):
+#    tot, count = timers[self.name]
+#    if count % outputCount == 0:
+#    
+#    timers[self.name] = tot + time.time()-self.wall, count+1
+#    if TIMING and count % 100 == 0:
+#      print "%10s: avg=%.3f" % (self.name, timerstime.clock() - self.cpu, time.time() - self.wall)
 
 
 
