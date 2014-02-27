@@ -38,17 +38,6 @@ class CircularBuffer2D(object):
     self.buf[self.index,:] = vals
 
 
-#  def get(self, index=None, offset=None):
-#    if index is not None:
-#      index %= self.shape[0]
-#    elif offset is not None:
-#      index = (self.index + offset) % self.shape[0]
-#    else:
-#      index = self.index
-#
-#    return self.buf[index,:]
-#
-
   def get(self, n=1):
     """ Get the last N elements before current index """
     if n == 1:
@@ -108,26 +97,6 @@ class CircularBuffer2D(object):
     return self.buf[self.index,:] - self.buf[(self.index-n)%self.shape[0],:]
 
 
-#  def ema(self, n):
-#    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
-#    return pandas.stats.moments.ewma(tmp, span=n)[-1]
-
-
-#  def emstd(self, n):
-#    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
-#    return pandas.stats.moments.ewmstd(tmp, span=n)[-1]
-#
-#
-#  def ma(self, n):
-#    tmp = numpy.take(self.buf, range(self.index-n+1, self.index+1), mode="wrap")
-#    return pandas.stats.moments.rolling_mean(tmp, n)[-1]
-
-
-#  def mstd(self, n, end=0):
-#    end = self.index + end + 1
-#    
-#    tmp = numpy.take(self.buf, range(end-n, end), mode="wrap")
-#    return pandas.stats.moments.rolling_std(tmp, n)[-1]
 
 
 

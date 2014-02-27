@@ -24,8 +24,8 @@ def ema(prev, new, a):
 class MovingStd(object):
   def __init__(self, shape, a):
     self.a = a
-    self.var = numpy.zeros(shape, numpy.float)
-    self.ema = numpy.zeros(shape, numpy.float)
+    self.var = numpy.zeros(shape, numpy.float32)
+    self.ema = numpy.zeros(shape, numpy.float32)
 
   def update(self, vals):
     #emaNew = ema(self.ema, vals, self.a)
@@ -55,7 +55,6 @@ class FindBeatParams(object):
     self.minOnsetsGroup = 1    # how many onests needed within groups
     self.minOnsetsOut = 1      # how many onsets needed after grouping
     self.minOnsetsPreGroup = 1 # how many total onsets needed before grouping (applied first)
-    #self.histSize = 100
     self.beatHoldTime = 0.25
     self.beatWaitTime = 0.4
     self.avgWindow = 3
@@ -76,12 +75,7 @@ class FindBeats(object):
   def __init__(self, audioInput, params):
     self.audioInput = audioInput
     self.params = params
-    #self.histSize = max(self.params.derivDist, self.params.onsetWait)
-
-    #self.energies = CircularBuffer2D(params.histSize, params.numCalcBands)
     self.meanEnergies = CircularBuffer2D(self.params.derivDist, params.numCalcBands)
-    #self.derivEnergies = CircularBuffer2D(params.histSize, params.numCalcBands)
-    #self.derivCuttofEs = CircularBuffer2D(params.histSize, params.numCalcBands)
     self.onsets = CircularBuffer2D(self.params.onsetWait, params.numCalcBands)
     self.derivEMStd = MovingStd((params.numCalcBands), 1-params.stdAlpha)
     
@@ -92,7 +86,6 @@ class FindBeats(object):
     self.channelMap = self._getChannelMap()
     self.audioInput.start()
 
-    #fft = self._calcFFT(fftWindow=self.params.fftWindow)
     self.freqs = self._getFreqs()
 
 
@@ -102,7 +95,6 @@ class FindBeats(object):
   
   def findBeats(self):
     fft = self._calcFFT(fftWindow=self.params.fftWindow)
-    #freqs = self._getFreqs(fftFreqs)
     energies = self._getEnergies(fft)
 
     # transform energies to log scale
@@ -116,18 +108,12 @@ class FindBeats(object):
     
     reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
     if self.params.numCalcBands != self.params.numGroupBands:
-      # beats should showing grouping
-      #results["beat"] = [numpy.repeat(reducedResults["beat"][band],self.params.numCalcBands/self.params.numGroupBands) for band in range(self.params.numGroupBands)]
-      #results["beat"] = numpy.concatenate(results["beat"])
       results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
     else:
       results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
     
     return reducedResults, results
   
-  
-#  def _getFreqs(self):
-#    fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
 
   def _calcFFT(self, fftWindow=None):
     data = self.audioInput.get()
@@ -136,10 +122,8 @@ class FindBeats(object):
       data = numpy.hanning(len(data)) * data
     
     fft = numpy.fft.rfft(data)/self.audioInput.frameSize
-    #fft = numpy.real(fft)**2 + numpy.imag(fft)**2
     fft = numpy.square(numpy.absolute(fft))
-    #fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
-  
+    fft = fft.astype(numpy.float32)
     return fft
 
 
@@ -188,31 +172,13 @@ class FindBeats(object):
     
     channels, mask = self.channelMap
     energies = fft.take(channels)
-#    energies2 = numpy.ma.masked_array(energies, mask).mean(axis=1)
-#    print energies2
 
-#    maskNan = numpy.ones(mask.shape, numpy.float)
-#    maskNan[mask] = numpy.nan
-#    energies2 = numpy.nanmean(energies*maskNan, axis=1)
-#    print maskNan
-#    print energies2
-#    print
-
-
-    # speed up
-    mask2 = 1-mask.astype(numpy.float)
+    #### speed up
+    mask2 = 1-mask.astype(numpy.float32)
     energiesSum = (mask2*energies).sum(axis=1)
     energiesCount = mask2.sum(axis=1)
     energies3 = energiesSum/energiesCount
     
-#    print energies[:2,:10]
-#    print ~mask[:2,:10]
-#    print energies[~mask][:20]
-#    print
-#    print mask
-#    print energies3
-#    print
-
     return energies3
 
 
@@ -225,13 +191,9 @@ class FindBeats(object):
     
     if "max" in self.params.derivActions:
       derivEs = mas - self.meanEnergies.getData()
-      #derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
-      #print derivEs.shape, (3, 64)
       derivEs = derivEs.max(axis=0)
     elif "sum" in self.params.derivActions:
       derivEs = mas - self.meanEnergies.getData()
-#      derivEs = numpy.array([self.meanEnergies.deriv(d) for d in range(1,self.params.derivDist+1)])
-      #print derivEs.shape, (3, 64)
       derivEs = derivEs.sum(axis=0)
     else:
       derivEs = self.meanEnergies.deriv(self.params.derivDist)
@@ -247,22 +209,8 @@ class FindBeats(object):
       hasRecentOnsets = pastOnsets.sum(axis=0) >= 1
       derivEs *= 1-hasRecentOnsets
 
-#    stdDerivEs1 = self.derivEnergies.std(n=80) # FIX
-    #self.derivEnergies.append(derivEs)
-    
-    # set fluxes to zero if they are not increasing
-#    if "increasing" in self.params.derivActions:
-#      mask = derivEsAll[1:,:] > derivEsAll[:-1,:]
-#      tmp = numpy.zeros(derivEsAll.shape, numpy.float)
-#      tmp[1:,:] = mask * derivEsAll[1:,:]
-#      derivEsAll = tmp
-
     # get the moving standard deviation, then update it with the new values
     stdDerivEs = self.derivEMStd.get()
-#    print stdDerivEs1[:10]
-#    print stdDerivEs[:10]
-#    print numpy.abs(stdDerivEs1 - stdDerivEs).max()
-#    print
     self.derivEMStd.update(derivEs)
 
     derivCutoffEs = self.params.sensitivity * stdDerivEs
@@ -297,9 +245,6 @@ class FindBeats(object):
   
     beats = numpy.zeros(onsets.shape, numpy.bool)
     beats[holding] = True
-#    beats[~holding & waiting] = False
-#    beats[~holding & ~waiting & enoughOnsets] = True
-#    lastBeatTimes[~holding & ~waiting & enoughOnsets] = currentTime
     waitingNotHolding = ~holding & waiting
     beats[waitingNotHolding] = False
     enoughOnsetsNotWaitingNotHolding = ~holding & ~waiting & enoughOnsets
@@ -307,31 +252,21 @@ class FindBeats(object):
     lastBeatTimes[enoughOnsetsNotWaitingNotHolding] = currentTime
 
     return beats
-#    print "onsets ", self.onsets.astype(int)[:15]
-#    print "holding", holding.astype(int)[:15]
-#    print "waiting", waiting.astype(int)[:15]
-#    print "eOnsets", enoughOnsets.astype(int)[:15]
-#    print "beats  ", self.beats.astype(int)[:15]
-#    print "time   ", (self.lastBeatTimes[:15]*1000).astype(int)%1000
-#    print
 
 
   def _groupResults(self, results):
     ncb, ngb = self.params.numCalcBands, self.params.numGroupBands
     
     if ncb == ngb:
-      #results["groupOnset"] = results["onset"]
       return results
     assert(ngb < ncb and ncb % ngb == 0)
 
     # split the calculated bands evenly into groups
-    #bandGroups = chunks(range(ncb), int(numpy.ceil(float(ncb)/ngb)))
     bandsPerGroup = ncb / ngb
     bandGroups = numpy.arange(ncb).reshape((ngb, bandsPerGroup))
     mids = bandGroups[:,bandsPerGroup/2]
 
     # look for numOnsets > minOnsetsGroup to determine if there's an onset for this outBand
-    
     onsetsCalc = results["onset"]
     if onsetsCalc.sum(axis=0) >= self.params.minOnsetsPreGroup:
       numGroupOnsets = numpy.take(onsetsCalc, bandGroups).sum(axis=1)
@@ -340,13 +275,6 @@ class FindBeats(object):
       groupOnsets = numpy.zeros(ngb, numpy.bool)
     
     # speed up
-#    for band, group in enumerate(bandGroups):
-#      if onsetsCalc.sum(axis=0) >= self.params.minOnsetsPreGroup:
-#        numGroupOnsets = numpy.take(onsetsCalc, group).sum()
-#        groupOnsets[band] = numGroupOnsets >= self.params.minOnsetsGroup
-      #mids[band] = group[len(group)/2]
-    
-#    mids = numpy.zeros(ngb, numpy.int)
     reducedResults = {}
     for key, vals in results.iteritems():
       reducedResults[key] = results[key].take(mids)
