@@ -44,16 +44,17 @@ class AudioInput(object):
   #@profile
   def get(self):
     """ Blocks until data is received from the audio input """
-    while len(self.streamData) < self.multiple:
+    while True:
+      n = len(self.streamData)
+      if n >= self.multiple:
+        break
       time.sleep(0.003)
-
-    print "##### Data (%d chunks): %.3f" % (len(self.streamData), time.time() - self.lastGetTime)
 
     data = numpy.concatenate(self.streamData)
     self.streamData = []
+    print "##### Data (%d chunks: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
 
     self.lastGetTime = time.time()
-
     return data
   
 
