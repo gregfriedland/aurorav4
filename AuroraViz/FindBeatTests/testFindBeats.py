@@ -1,4 +1,4 @@
-PLOT = True
+PLOT = False
 PLOT_GROUPS = False
 
 import sys, time, numpy
@@ -98,7 +98,7 @@ if __name__ == "__main__":
   fb = FindBeats(ai, params)
                  
   beatResultsGroup, beatResults = fb.findBeats()
-  print "Frequencies:", [int(beatResultsGroup["freq"][b]) for b in range(params.numGroupBands)]
+  print "Frequencies:", beatResultsGroup["freq"].astype(int)#[int(beatResultsGroup["freq"][b]) for b in range(params.numGroupBands)]
 
   panelHeight = HEIGHT/len(PLOT_BANDS)
   lastBeatResults = None

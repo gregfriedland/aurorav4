@@ -128,11 +128,10 @@ class FindBeats(object):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
     
-    # 5ms/call
     fft = numpy.fft.rfft(data)
     real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
-    fft = numpy.square(real/self.audioInput.frameSize) + numpy.square(imag/self.audioInput.frameSize)
-    #fft = numpy.square(numpy.absolute(fft).astype(numpy.float32))
+    fft = numpy.square(real) + numpy.square(imag)
+    fft /= self.audioInput.frameSize**2
     return fft
 
 
@@ -183,7 +182,6 @@ class FindBeats(object):
     channels, mask = self.channelMap
     energies = fft.take(channels)
 
-    #### speed up
     mask2 = ~mask
     energiesSum = (mask2*energies).sum(axis=1)
     energiesCount = mask2.sum(axis=1)
