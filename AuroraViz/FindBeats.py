@@ -5,10 +5,24 @@ import numpy
 
 LINE_PROFILE = False
 
+
 # otherwise the @profile decorators will get errors
 if not LINE_PROFILE:
   def profile(ob):
     return ob
+
+
+class Timer:
+  def __init__(self, name):
+    self.name = name
+  
+  def __enter__(self):
+    self.cpu = time.clock()
+    self.wall = time.time()
+  
+  def __exit__(self, *args):
+    print "%10s: cpu=%.3f wall=%.3f" % (self.name, time.clock() - self.cpu, time.time() - self.wall)
+
 
 
 def map(x, in_min, in_max, out_min, out_max):
@@ -100,36 +114,38 @@ class FindBeats(object):
   
   
   def findBeats(self):
-    startTime = time.time()
-    fft = self._calcFFT(fftWindow=self.params.fftWindow)
-    print "Wait: %.3f" % (time.time() - startTime)
-    startTime = time.time()
-    
-    energies = self._getEnergies(fft)
+    with Timer("Wait"):
+      data = self.audioInput.get()
 
-    # transform energies to log scale
-    energies = numpy.log10(energies) / self.params.energyScale
-    energies[energies<0] = 0
+    with Timer("FFT"):
+      fft = self._calcFFT(data, fftWindow=self.params.fftWindow)
+    
+    with Timer("Energies"):
+      energies = self._getEnergies(fft)
 
-    results = self._findOnsets(energies)
-    results["freq"] = self.freqs
+      # transform energies to log scale
+      energies = numpy.log10(energies) / self.params.energyScale
+      energies[energies<0] = 0
+
+    with Timer("Onsets"):
+      results = self._findOnsets(energies)
+      results["freq"] = self.freqs
     
-    reducedResults = self._groupResults(results)
-    
-    reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
-    if self.params.numCalcBands != self.params.numGroupBands:
-      results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
-    else:
-      results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
-    
-    print "Find: %.3f" % (time.time() - startTime)
+    with Timer("Group"):
+      reducedResults = self._groupResults(results)
+
+    with Timer("Beat"):
+      reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
+      if self.params.numCalcBands != self.params.numGroupBands:
+        results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
+      else:
+        results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
+      
     return reducedResults, results
   
   # 5%
   @profile
-  def _calcFFT(self, fftWindow=None):
-    data = self.audioInput.get()
-
+  def _calcFFT(self, data, fftWindow=None):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
     
