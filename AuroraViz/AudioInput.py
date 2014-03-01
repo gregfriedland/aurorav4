@@ -1,8 +1,56 @@
 import pyaudio
 import numpy
-import time
+import time, sys
 from threading import Lock
 
+
+#!/usr/bin/env python
+
+#import alsaaudio as aa
+#import audioop
+#from time import sleep
+#
+#import RPi.GPIO as GPIO
+#GPIO.setmode(GPIO.BOARD)
+#GPIO.setwarnings(False)
+#
+##Define physical header pin numbers for 6 LEDs
+#RPiPins=[11,12,13,15,16,18]
+##Set all pins as output
+#for pin in RPiPins:
+#  GPIO.setup(pin, GPIO.OUT)
+#
+## Set up audio
+#data_in = aa.PCM(aa.PCM_CAPTURE, aa.PCM_NONBLOCK)
+#data_in.setchannels(2)
+#data_in.setrate(44100)
+#data_in.setformat(aa.PCM_FORMAT_S16_LE)
+#
+#data_in.setperiodsize(256)
+#
+#while True:
+#  # Read data from device
+#  l,data = data_in.read()
+#  if l:
+#    # catch frame error
+#    try:
+#      max_vol=audioop.max(data,2)
+#      scaled_vol = max_vol//4680
+#      if scaled_vol==0:
+#        for pin in range(0,6):
+#          GPIO.output(RPiPins[pin], False)
+#      else:
+#        for pin in range(0,scaled_vol):
+#          GPIO.output(RPiPins[pin], True)
+#        for pin in range(scaled_vol,6):
+#          GPIO.output(RPiPins[pin], False)
+#    
+#    except audioop.error, e:
+#      if e.message !="not a whole number of frames":
+#        raise e
+#
+
+#
 
 class AudioInput(object):
   def __init__(self, frameSize=1024, sampleRate=44100):
@@ -67,3 +115,40 @@ class AudioInput(object):
   
 
 
+if sys.platform == "linux2":
+  import alsaaudio
+
+  class AudioInputAlsa(object):
+    def __init__(self, frameSize=1024, sampleRate=44100):
+      print "Cards found:", alsaaudio.cards()
+    
+      inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_BLOCK, card='default')
+      inp.setchannels(1)
+      inp.setrate(sampleRate)
+      inp.setformat(alsaaudio.PCM_FORMAT_S16_LE)
+      inp.setperiodsize(frameSize)
+
+      self.stream = None
+      self.streamData = []
+      self.sampleRate = sampleRate
+      self.frameSize = frameSize
+
+
+    def get(self):
+      """ Blocks until data is received from the audio input """
+      #nbytes = 0
+      #while nbytes == 0:
+      #  nbytes, data = inp.read()
+      #  time.sleep(0.001)
+      nbytes, data = inp.read()
+      data = numpy.fromstring(data,dtype=numpy.int16)
+      assert(nbytes == 1)
+      assert(data.shape[0] == self.frameSize)
+      
+      return data
+
+    def start(self):
+      pass
+
+    def stop(self):
+      pass

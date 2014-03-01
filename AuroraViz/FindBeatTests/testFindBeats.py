@@ -94,7 +94,11 @@ if __name__ == "__main__":
     display = pygame.display.set_mode((WIDTH, HEIGHT))
     display.fill((0,0,0))
 
-  ai = AudioInput(frameSize=params.frameSize)
+  if sys.platform == "linux2":
+    ai = AudioInputAlsa(frameSize=params.frameSize, sampleRate=params.sampleRate)
+  else:
+    ai = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate)
+
   fb = FindBeats(ai, params)
                  
   beatResultsGroup, beatResults = fb.findBeats()

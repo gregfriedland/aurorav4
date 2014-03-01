@@ -109,6 +109,9 @@ class FindBeatParams(object):
     self.onsetCheck = None
     self.energyScale = 7
     self.onsetWait = 0 # how many cycles to wait before the next onset is allowed
+    
+    self.frameSize = 1024
+    self.sampleRate = 44100
 
     self.__dict__.update(kwargs)
 
