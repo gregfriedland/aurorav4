@@ -21,6 +21,7 @@ class AudioInput(object):
   def start(self):
     p = pyaudio.PyAudio()
     defaultDevice = p.get_default_input_device_info()
+    print "Default input device:", defaultDevice
     print "Is desired audio format supported: ", p.is_format_supported(self.sampleRate, input_device=defaultDevice['index'],
                                                           input_channels=1, input_format=pyaudio.paInt16, output_device=None, output_channels=None, output_format=None)
                                 
