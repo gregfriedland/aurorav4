@@ -3,7 +3,12 @@ PLOT_GROUPS = False
 
 import sys, time, numpy
 if PLOT: import pygame
-from AuroraViz.AudioInput import AudioInput
+
+if sys.platform == "linux2":
+  from AuroraViz.AudioInput import AudioInputAlsa as AudioInput
+else:
+  from AuroraViz.AudioInput import AudioInput
+
 from AuroraViz.FindBeats import FindBeats, FindBeatParams
 from collections import OrderedDict
 
@@ -94,10 +99,7 @@ if __name__ == "__main__":
     display = pygame.display.set_mode((WIDTH, HEIGHT))
     display.fill((0,0,0))
 
-  if sys.platform == "linux2":
-    ai = AudioInputAlsa(frameSize=params.frameSize, sampleRate=params.sampleRate)
-  else:
-    ai = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate)
+  ai = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate)
 
   fb = FindBeats(ai, params)
                  
