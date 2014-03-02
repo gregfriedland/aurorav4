@@ -5,6 +5,11 @@ import numpy
 
 LINE_PROFILE = False
 TIMING = True
+USE_FFTW = True
+
+if USE_FFTW:
+  import pyfftw
+  pyfftw.interfaces.cache.enable()
 
 # otherwise the @profile decorators will get errors
 if not LINE_PROFILE:
@@ -112,6 +117,7 @@ class FindBeatParams(object):
     
     self.frameSize = 1024
     self.sampleRate = 44100
+    self.numBundles = 1
 
     self.__dict__.update(kwargs)
 
@@ -174,10 +180,15 @@ class FindBeats(object):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
     
-    fft = numpy.fft.rfft(data)
+    if USE_FFTW:
+      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
+    else:
+      fft = numpy.fft.rfft(data)
+
     real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
     fft = numpy.square(real) + numpy.square(imag)
     fft /= self.audioInput.frameSize**2
+
     return fft
 
 
@@ -233,6 +244,8 @@ class FindBeats(object):
     energiesCount = mask2.sum(axis=1)
     energies3 = energiesSum/energiesCount
     
+    #print energiesCount, energiesSum
+
     return energies3
 
 
