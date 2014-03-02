@@ -120,7 +120,11 @@ if __name__ == "__main__":
 
 
     # plot the params over time
-    if PLOT:
+    if not PLOT:
+      line =  "o " + "".join(["." if beatResults["onset"][b] else " " for b in PLOT_BANDS]) + "     "
+      line += "b " + "".join(["#" if beatResults["beat"][b] else " " for b in PLOT_BANDS])
+      print line
+    else:
       # pause the plotting if any key is pressed
       events = pygame.event.get()
       if pygame.KEYUP in [event.type for event in events]: pause = False
