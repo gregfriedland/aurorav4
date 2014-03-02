@@ -53,11 +53,11 @@ from threading import Lock
 #
 
 class AudioInput(object):
-  def __init__(self, frameSize=1024, sampleRate=44100):
+  def __init__(self, frameSize=1024, sampleRate=44100, bundleSize=1):
     # the sound card on the BBB works best in 512 byte chunks
-    self.frameSize = 512
-    assert(frameSize%self.frameSize == 0)
-    self.multiple = frameSize / self.frameSize
+    self.frameSize = frameSize
+    self.bundleSize = bundleSize
+    self.sampleRate = sampleRate
     
     self.stream = None
     self.streamData = []
@@ -99,8 +99,7 @@ class AudioInput(object):
     """ Blocks until data is received from the audio input """
     while True:
       n = len(self.streamData)
-      if n >= self.multiple:
-        #print n, self.multiple
+      if n >= self.bundleSize:
         break
       time.sleep(0.003)
 
@@ -108,10 +107,12 @@ class AudioInput(object):
     with self.lock:
       data = self.streamData
       self.streamData = []
-    #print "##### Data (%d chunks: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
+    
+    data = numpy.concatenate(data)
+    print "##### Data (%d bundles: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
 
     self.lastGetTime = time.time()
-    return numpy.concatenate(data)
+    return data
   
 
 
