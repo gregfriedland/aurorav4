@@ -120,7 +120,7 @@ if sys.platform == "linux2":
   import alsaaudio
 
   class AudioInputAlsa(object):
-    def __init__(self, frameSize=1024, sampleRate=44100):
+    def __init__(self, frameSize=1024, sampleRate=44100, bundleSize=1):
       print "Cards found:", alsaaudio.cards()
     
       self.inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_NORMAL, card=alsaaudio.cards()[-1])
@@ -129,34 +129,33 @@ if sys.platform == "linux2":
       self.inp.setformat(alsaaudio.PCM_FORMAT_S16_LE)
       self.inp.setperiodsize(frameSize)
 
-      #self.stream = None
-      #self.streamData = []
       self.sampleRate = sampleRate
       self.frameSize = frameSize
+      self.bundleSize = bundleSize
 
 
     def get(self):
       """ Blocks until data is received from the audio input """
-      #nbytes = 0
-      #while nbytes == 0:
-      #  nbytes, data = inp.read()
-      #  time.sleep(0.001)
+      datas = []
       while True:
         nframes, data = self.inp.read()
         print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
         sys.stdout.flush()
 
         if nframes > 0:
-          break
+          data = numpy.fromstring(data,dtype=numpy.int16)
+          datas.append(data)
+          
+          if len(datas) >= self.bundleSize:
+            break
         time.sleep(0.1)
-      data = numpy.fromstring(data,dtype=numpy.int16)
-      #assert(nframes == 1)
-      #assert(data.shape[0] == self.frameSize)
-      
-      return data
+    
+      return numpy.concatenate(datas)
+
 
     def start(self):
       pass
+
 
     def stop(self):
       pass
