@@ -123,14 +123,14 @@ if sys.platform == "linux2":
     def __init__(self, frameSize=1024, sampleRate=44100):
       print "Cards found:", alsaaudio.cards()
     
-      inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_BLOCK, card='default')
-      inp.setchannels(1)
-      inp.setrate(sampleRate)
-      inp.setformat(alsaaudio.PCM_FORMAT_S16_LE)
-      inp.setperiodsize(frameSize)
+      self.inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_NORMAL, card=alsaaudio.cards()[-1])
+      self.inp.setchannels(1)
+      self.inp.setrate(sampleRate)
+      self.inp.setformat(alsaaudio.PCM_FORMAT_S16_LE)
+      self.inp.setperiodsize(frameSize)
 
-      self.stream = None
-      self.streamData = []
+      #self.stream = None
+      #self.streamData = []
       self.sampleRate = sampleRate
       self.frameSize = frameSize
 
@@ -141,10 +141,17 @@ if sys.platform == "linux2":
       #while nbytes == 0:
       #  nbytes, data = inp.read()
       #  time.sleep(0.001)
-      nbytes, data = inp.read()
+      while True:
+        nframes, data = self.inp.read()
+        print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
+        sys.stdout.flush()
+
+        if nframes > 0:
+          break
+        time.sleep(0.1)
       data = numpy.fromstring(data,dtype=numpy.int16)
-      assert(nbytes == 1)
-      assert(data.shape[0] == self.frameSize)
+      #assert(nframes == 1)
+      #assert(data.shape[0] == self.frameSize)
       
       return data
 

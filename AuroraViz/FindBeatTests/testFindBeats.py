@@ -67,7 +67,7 @@ if PLOT_GROUPS:
 else:
   PLOT_BANDS = range(100)
 params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=10, beatHoldTime=0.25, beatWaitTime=0.25,
-                        logScale=True, frameSize=1024, energyScale=6,
+                        logScale=True, frameSize=940, energyScale=6,
                         avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
                         onsetWait=5)
 
