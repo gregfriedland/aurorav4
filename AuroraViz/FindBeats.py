@@ -4,7 +4,7 @@ import numpy
 
 
 LINE_PROFILE = False
-TIMING = True
+TIMING = False
 USE_FFTW = True
 
 if USE_FFTW:
@@ -150,6 +150,7 @@ class FindBeats(object):
 
     with Timer("FFT"):
       fft = self._calcFFT(data, fftWindow=self.params.fftWindow)
+    #return {"freq":self.freqs}, {} # DEBUG
     
     with Timer("Energies"):
       energies = self._getEnergies(fft)
@@ -157,13 +158,16 @@ class FindBeats(object):
       # transform energies to log scale
       energies = numpy.log10(energies) / self.params.energyScale
       energies[energies<0] = 0
+    #return {"freq":self.freqs}, {} # DEBUG
 
     with Timer("Onsets"):
       results = self._findOnsets(energies)
       results["freq"] = self.freqs
-    
+    #return {"freq":self.freqs}, {} # DEBUG
+
     with Timer("Group"):
       reducedResults = self._groupResults(results)
+    #return {"freq":self.freqs}, {} # DEBUG
 
     with Timer("Beat"):
       reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)

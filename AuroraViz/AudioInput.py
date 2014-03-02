@@ -133,13 +133,14 @@ if sys.platform == "linux2":
       self.frameSize = frameSize
       self.bundleSize = bundleSize
 
+      self.lastGetTime = time.time()
 
     def get(self):
       """ Blocks until data is received from the audio input """
       datas = []
       while True:
         nframes, data = self.inp.read()
-        print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
+        #print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
         sys.stdout.flush()
 
         if nframes > 0:
@@ -149,8 +150,12 @@ if sys.platform == "linux2":
           if len(datas) >= self.bundleSize:
             break
         time.sleep(0.1)
+
+      data = numpy.concatenate(datas)
+      print "##### Data (%d bundles: %d): %.3f" % (len(datas), data.shape[0], time.time() - self.lastGetTime)
+      self.lastGetTime = time.time()
     
-      return numpy.concatenate(datas)
+      return data
 
 
     def start(self):
