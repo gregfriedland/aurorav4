@@ -1,5 +1,5 @@
 PLOT = False
-PLOT_GROUPS = False
+PLOT_GROUPS = True
 
 import sys, time, numpy
 if PLOT: import pygame
@@ -67,7 +67,7 @@ if PLOT_GROUPS:
 else:
   PLOT_BANDS = range(100)
 params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=10, beatHoldTime=0.25, beatWaitTime=0.25,
-                        logScale=True, frameSize=940, energyScale=6,
+                        logScale=True, frameSize=940, energyScale=6, bundleSize=1,
                         avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
                         onsetWait=5)
 
@@ -99,7 +99,7 @@ if __name__ == "__main__":
     display = pygame.display.set_mode((WIDTH, HEIGHT))
     display.fill((0,0,0))
 
-  ai = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate)
+  ai = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate, bundleSize=params.bundleSize)
 
   fb = FindBeats(ai, params)
                  
