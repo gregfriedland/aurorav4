@@ -230,6 +230,12 @@ class FindBeats(object):
       fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
     elif FFT_METHOD == "scipy":
       fftFreqs = scipy.fftpack.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+      fftFreqs = fftFreqs.take([0]+range(1,len(fftFreqs),2))
+#      fftFreqs_np = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+#      numpy.set_printoptions(precision=2, linewidth=150, suppress=True, threshold=50, edgeitems=10)
+#      print fftFreqs
+#      print fftFreqs_np
+#      print
     freqs = fftFreqs.take(channels)
     return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1).data
 
