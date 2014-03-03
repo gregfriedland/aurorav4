@@ -3,7 +3,9 @@ import time
 import numpy, scipy.fftpack
 import os
 import cPickle
+import numexpr
 
+USE_NUMEXPR = True
 LINE_PROFILE = False
 TIMING = False
 FFT_METHOD = "scipy"
@@ -150,6 +152,8 @@ class FindBeats(object):
     self.audioInput.stop()
   
   
+  # 80% (5%)
+  @profile
   def findBeats(self):
     with Timer("Wait"):
       data = self.audioInput.get()
@@ -184,42 +188,42 @@ class FindBeats(object):
       
     return reducedResults, results
   
-  # 5%
+  # 13%(3%)
   @profile
   def _calcFFT(self, data, fftWindow=None):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
 
-    if FFT_METHOD == "fftw":
-      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
-      if not os.path.exists(WISDOM_FILE):
-        wisdom = pyfftw.export_wisdom()
-        cPickle.dump(wisdom, open(WISDOM_FILE,'w'))
-      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
-    elif FFT_METHOD == "numpy":
-      fft = numpy.fft.rfft(data)
-      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
+#    if FFT_METHOD == "fftw":
+#      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
+#      if not os.path.exists(WISDOM_FILE):
+#        wisdom = pyfftw.export_wisdom()
+#        cPickle.dump(wisdom, open(WISDOM_FILE,'w'))
+#      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
+#    elif FFT_METHOD == "numpy": # 0.00317211329/call on bbb
+    fft = numpy.fft.rfft(data)
+      
+    if USE_NUMEXPR:
+      #fft.dtype = numpy.complex64
+      fs2 = self.audioInput.frameSize**2
+      fft = numexpr.evaluate("(real(fft)**2 + imag(fft)**2) / fs2")
     else:
-      fft = scipy.fftpack.rfft(data).astype(numpy.float32)
-      if data.shape[0] % 2 == 0:
-        real = numpy.concatenate([fft[:1], fft[1::2]])
-        imag = numpy.concatenate([[0], fft[2::2], [0]])
-      else:
-        real = numpy.concatenate([fft[:1], fft[1::2]])
-        imag = numpy.concatenate([[0], fft[2::2]])
+      fft.dtype = numpy.complex64
+      real, imag = numpy.real(fft), numpy.imag(fft)
 
-      #fft_np = numpy.fft.rfft(data)
-      #real_np, imag_np = numpy.real(fft_np).astype(numpy.float32), numpy.imag(fft_np).astype(numpy.float32)
-      #numpy.set_printoptions(precision=2, linewidth=150, suppress=True)
-      #print real[-10:]
-      #print real_np[-10:]
-      #print imag[-10:]
-      #print imag_np[-10:]
-      #print
-
-
-    fft = numpy.square(real) + numpy.square(imag)
-    fft /= self.audioInput.frameSize**2
+      fft = numpy.square(real) + numpy.square(imag)
+      fft /= self.audioInput.frameSize**2
+#    else: # 0.003704184704/call on bbb
+#      fft = scipy.fftpack.rfft(data).astype(numpy.float32)
+#      if data.shape[0] % 2 == 0:
+#        real = numpy.concatenate([fft[:1], fft[1::2]])
+#        imag = numpy.concatenate([[0], fft[2::2], [0]])
+#      else:
+#        real = numpy.concatenate([fft[:1], fft[1::2]])
+#        imag = numpy.concatenate([[0], fft[2::2]])
+#
+#    fft = numpy.square(real) + numpy.square(imag)
+#    fft /= self.audioInput.frameSize**2
 
     return fft
 
@@ -228,14 +232,8 @@ class FindBeats(object):
     channels, mask = self.channelMap
     if FFT_METHOD in ("numpy", "scipy"):
       # numpy.fft.rfftfreq is not in numpy v1.7 or previously
-      #fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
       fftFreqs = scipy.fftpack.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
       fftFreqs = fftFreqs.take([0]+range(1,len(fftFreqs),2))
-#      fftFreqs_np = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
-#      numpy.set_printoptions(precision=2, linewidth=150, suppress=True, threshold=50, edgeitems=10)
-#      print fftFreqs
-#      print fftFreqs_np
-#      print
     else:
       raise Exception("Not implemented")
     freqs = fftFreqs.take(channels)
@@ -274,7 +272,7 @@ class FindBeats(object):
 
       return channels, mask
 
-  # 5% (2%)
+  # 6% (3%)
   @profile
   def _getEnergies(self, fft):
     if self.params.numCalcBands == None: self.params.numCalcBands = len(fft)
@@ -295,7 +293,7 @@ class FindBeats(object):
   # Strategy: find the rate of change of the mean relative to a multiple of the rolling standard deviation
   # and allow requirement that multiple onsets occur at once
   # apply windowing to the spectral fluxes (will return 0 for edge bands)
-  # 7.5% (2.5%)
+  # 9% (3%)
   @profile
   def _findOnsets(self, energies):
     # determine spectral fluxes of the moving avg of the energies
@@ -318,7 +316,7 @@ class FindBeats(object):
     # if an onset has occurred recently, don't record this derivE
     if self.params.onsetWait > 0:
       pastOnsets = self.onsets.getData()
-      hasRecentOnsets = pastOnsets.sum(axis=0) >= 1
+      hasRecentOnsets = pastOnsets.any(axis=0)
       derivEs *= ~hasRecentOnsets
 
     # get the moving standard deviation, then update it with the new values
@@ -333,7 +331,7 @@ class FindBeats(object):
     return {"energy":energies, "meanE":self.meanEnergies.get(), "derivE":derivEs,
       "derivCutoffE":derivCutoffEs, "onset":onsets}
 
-  # 3% (2%)
+  # 3% (2.5%)
   @profile
   def _findBeats(self, onsets, lastBeatTimes):
     # then determine beats
@@ -367,7 +365,7 @@ class FindBeats(object):
 
     return beats
 
-  # 3% (1%)
+  # 3.5% (1%)
   @profile
   def _groupResults(self, results):
     ncb, ngb = self.params.numCalcBands, self.params.numGroupBands
