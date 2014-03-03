@@ -202,9 +202,21 @@ class FindBeats(object):
     else:
       fft = scipy.fftpack.rfft(data).astype(numpy.float32)
       if data.shape[0] % 2 == 0:
-	real, imag = fft[1::2], numpy.concatenate([fft[2::2], [0]])
+        real = numpy.concatenate([fft[:1], fft[1::2]])
+        imag = numpy.concatenate([[0], fft[2::2], [0]])
       else:
-	real, imag = fft[1::2], fft[2::2]
+        real = numpy.concatenate([fft[:1], fft[1::2]])
+        imag = numpy.concatenate([[0], fft[2::2]])
+
+      #fft_np = numpy.fft.rfft(data)
+      #real_np, imag_np = numpy.real(fft_np).astype(numpy.float32), numpy.imag(fft_np).astype(numpy.float32)
+      #numpy.set_printoptions(precision=2, linewidth=150, suppress=True)
+      #print real[-10:]
+      #print real_np[-10:]
+      #print imag[-10:]
+      #print imag_np[-10:]
+      #print
+
 
     fft = numpy.square(real) + numpy.square(imag)
     fft /= self.audioInput.frameSize**2
