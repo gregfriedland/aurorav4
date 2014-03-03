@@ -226,9 +226,9 @@ class FindBeats(object):
 
   def _getFreqs(self):
     channels, mask = self.channelMap
-    if FFT_METHOD == "numpy":
-      fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
-    elif FFT_METHOD == "scipy":
+    if FFT_METHOD in ("numpy", "scipy"):
+      # numpy.fft.rfftfreq is not in numpy v1.7 or previously
+      #fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
       fftFreqs = scipy.fftpack.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
       fftFreqs = fftFreqs.take([0]+range(1,len(fftFreqs),2))
 #      fftFreqs_np = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
@@ -236,6 +236,8 @@ class FindBeats(object):
 #      print fftFreqs
 #      print fftFreqs_np
 #      print
+    else:
+      raise Exception("Not implemented")
     freqs = fftFreqs.take(channels)
     return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1).data
 
