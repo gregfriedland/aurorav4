@@ -166,8 +166,13 @@ class FindBeats(object):
       energies = self._getEnergies(fft)
 
       # transform energies to log scale
-      energies = numpy.log10(energies) / self.params.energyScale
-      energies[energies<0] = 0
+      if USE_NUMEXPR:
+        scale = self.params.energyScale
+        energies = numexpr.evaluate("log10(energies) / scale")
+        energies = numexpr.evaluate("where(energies<0, energies, 0)")
+      else:
+        energies = numpy.log10(energies) / self.params.energyScale
+        energies[energies<0] = 0
     #return {"freq":self.freqs}, {} # DEBUG
 
     with Timer("Onsets"):
@@ -248,7 +253,8 @@ class FindBeats(object):
       channels = numpy.arange(self.params.numCalcBands*bandWidth).reshape((self.params.numCalcBands, bandWidth))
       mask = channels>=n
       channels[mask] = 0
-
+      
+      mask.dtype = numpy.int8
       return channels, mask
     else:
       # logbandwidth = log2(1024)/20 = 10/20 = 1/2
@@ -270,6 +276,7 @@ class FindBeats(object):
         channels[band,:len(chs)] = chs
         mask[band,:len(chs)] = False
 
+      mask.dtype = numpy.int8
       return channels, mask
 
   # 6% (3%)
@@ -280,14 +287,19 @@ class FindBeats(object):
     channels, mask = self.channelMap
     energies = fft.take(channels)
 
-    mask2 = ~mask
-    energiesSum = (mask2*energies).sum(axis=1)
-    energiesCount = mask2.sum(axis=1)
-    energies3 = energiesSum/energiesCount
+    if USE_NUMEXPR:
+      energies = numexpr.evaluate("sum((1-mask) * energies, axis=1)")
+      count = numexpr.evaluate("sum(1-mask, axis=1)")
+      energies = numexpr.evaluate("energies / count")
+    else:
+      mask2 = 1-mask
+      energiesSum = (mask2*energies).sum(axis=1)
+      energiesCount = mask2.sum(axis=1)
+      energies = energiesSum/energiesCount
     
     #print energiesCount, energiesSum
 
-    return energies3
+    return energies
 
 
   # Strategy: find the rate of change of the mean relative to a multiple of the rolling standard deviation
@@ -303,28 +315,48 @@ class FindBeats(object):
       derivEs = mas - self.meanEnergies.getData()
       derivEs = derivEs.max(axis=0)
     elif "sum" in self.params.derivActions:
-      derivEs = mas - self.meanEnergies.getData()
-      derivEs = derivEs.sum(axis=0)
+      if USE_NUMEXPR:
+        currMa, pastMas = mas, self.meanEnergies.getData()
+        derivEs = numexpr.evaluate("sum(mas - pastMas, axis=0)")
+      else:
+        derivEs = mas - self.meanEnergies.getData()
+        derivEs = derivEs.sum(axis=0)
     else:
       derivEs = self.meanEnergies.deriv(self.params.derivDist)
 
     self.meanEnergies.append(mas)
 
-    # first find the derivEs (the flux) and its recent variance
-    derivEs = numpy.clip(derivEs, 0, numpy.inf)
+    if USE_NUMEXPR:
+      derivEs = numexpr.evaluate("where(derivEs>0, derivEs, 0)")
+      
+      if self.params.onsetWait > 0:
+        pastOnsets = self.onsets.getData().astype(numpy.int)
+        recentOnsetsCount = numexpr.evaluate("sum(pastOnsets, axis=0)")
+        derivEs = numexpr.evaluate("where(recentOnsetsCount >= 1, 0, derivEs)")
 
-    # if an onset has occurred recently, don't record this derivE
-    if self.params.onsetWait > 0:
-      pastOnsets = self.onsets.getData()
-      hasRecentOnsets = pastOnsets.any(axis=0)
-      derivEs *= ~hasRecentOnsets
+      stdDerivEs = self.derivEMStd.get()
+      self.derivEMStd.update(derivEs)
+      sensitivity = self.params.sensitivity
 
-    # get the moving standard deviation, then update it with the new values
-    stdDerivEs = self.derivEMStd.get()
-    self.derivEMStd.update(derivEs)
+      derivCutoffEs = numexpr.evaluate("sensitivity * stdDerivEs")
+      onsets = numexpr.evaluate("derivEs > derivCutoffEs")
 
-    derivCutoffEs = self.params.sensitivity * stdDerivEs
-    onsets = derivEs > derivCutoffEs
+    else:
+      # first find the derivEs (the flux) and its recent variance
+      derivEs = numpy.clip(derivEs, 0, numpy.inf)
+
+      # if an onset has occurred recently, don't record this derivE
+      if self.params.onsetWait > 0:
+        pastOnsets = self.onsets.getData()
+        hasRecentOnsets = pastOnsets.any(axis=0)
+        derivEs *= ~hasRecentOnsets
+
+      # get the moving standard deviation, then update it with the new values
+      stdDerivEs = self.derivEMStd.get()
+      self.derivEMStd.update(derivEs)
+
+      derivCutoffEs = self.params.sensitivity * stdDerivEs
+      onsets = derivEs > derivCutoffEs
     
     self.onsets.append(onsets)
 
@@ -334,34 +366,47 @@ class FindBeats(object):
   # 3% (2.5%)
   @profile
   def _findBeats(self, onsets, lastBeatTimes):
-    # then determine beats
-    currentTime = time.time()
-    timeDiff = currentTime - lastBeatTimes
-    holding = timeDiff <= self.params.beatHoldTime
-    waiting = timeDiff <= self.params.beatWaitTime
-
-    minOnsets = self.params.minOnsetsOut
-    numOnsets = onsets.sum()
-    if self.params.onsetCheck == "neighbor" and self.params.minOnsets > 1:
-      # 3: ooo111011ooo & oo110110oooo & oooo011101o = ooo010000ooo
-      # 2: oo111011oo & o110110ooo = oo110010oo
-      before, after = minOnsets/2, minOnsets-minOnsets/2-1
-      onsetsPad = numpy.pad(onsets, (minOnsets, minOnsets), 'constant', constant_values=(0,0))
+    if USE_NUMEXPR:
+      minOnsets = self.params.minOnsetsOut
+      numOnsets = onsets.sum()
+      enoughOnsets = numexpr.evaluate("onsets & (numOnsets >= minOnsets)")
       
-      enoughOnsets = numpy.roll(onsetsPad, -before)
-      for i in range(-before+1, after+1):
-        enoughOnsets = enoughOnsets & numpy.roll(onsetsPad, i)
-      enoughOnsets = enoughOnsets[minOnsets:-minOnsets]
+      currentTime = time.time()
+      timeDiff = currentTime - lastBeatTimes
+      holding = timeDiff <= self.params.beatHoldTime
+      waiting = (timeDiff > self.params.beatHoldTime) & (timeDiff <= self.params.beatWaitTime)
+      
+      beats = numexpr.evaluate("(holding & ~waiting) | enoughOnsets")
+      lastBeatTimes = numexpr.evaluate("where(enoughOnsets & ~holding & ~waiting, currentTime, lastBeatTimes)")
     else:
-      enoughOnsets = onsets & (numOnsets >= minOnsets)
-  
-    beats = numpy.zeros(onsets.shape, numpy.bool)
-    beats[holding] = True
-    waitingNotHolding = ~holding & waiting
-    beats[waitingNotHolding] = False
-    enoughOnsetsNotWaitingNotHolding = ~holding & ~waiting & enoughOnsets
-    beats[enoughOnsetsNotWaitingNotHolding] = True
-    lastBeatTimes[enoughOnsetsNotWaitingNotHolding] = currentTime
+      # then determine beats
+      currentTime = time.time()
+      timeDiff = currentTime - lastBeatTimes
+      holding = timeDiff <= self.params.beatHoldTime
+      waiting = timeDiff <= self.params.beatWaitTime
+
+      minOnsets = self.params.minOnsetsOut
+      numOnsets = onsets.sum()
+      if self.params.onsetCheck == "neighbor" and self.params.minOnsets > 1:
+        # 3: ooo111011ooo & oo110110oooo & oooo011101o = ooo010000ooo
+        # 2: oo111011oo & o110110ooo = oo110010oo
+        before, after = minOnsets/2, minOnsets-minOnsets/2-1
+        onsetsPad = numpy.pad(onsets, (minOnsets, minOnsets), 'constant', constant_values=(0,0))
+        
+        enoughOnsets = numpy.roll(onsetsPad, -before)
+        for i in range(-before+1, after+1):
+          enoughOnsets = enoughOnsets & numpy.roll(onsetsPad, i)
+        enoughOnsets = enoughOnsets[minOnsets:-minOnsets]
+      else:
+        enoughOnsets = onsets & (numOnsets >= minOnsets)
+    
+      beats = numpy.zeros(onsets.shape, numpy.bool)
+      beats[holding] = True
+      waitingNotHolding = ~holding & waiting
+      beats[waitingNotHolding] = False
+      enoughOnsetsNotWaitingNotHolding = ~holding & ~waiting & enoughOnsets
+      beats[enoughOnsetsNotWaitingNotHolding] = True
+      lastBeatTimes[enoughOnsetsNotWaitingNotHolding] = currentTime
 
     return beats
 
@@ -374,15 +419,27 @@ class FindBeats(object):
       return results
     assert(ngb < ncb and ncb % ngb == 0)
 
-    # split the calculated bands evenly into groups
     bandsPerGroup = ncb / ngb
+    # split the calculated bands evenly into groups
     bandGroups = numpy.arange(ncb).reshape((ngb, bandsPerGroup))
     mids = bandGroups[:,bandsPerGroup/2]
+    onsetsCalc = results["onset"].astype(numpy.int)
 
     # look for numOnsets > minOnsetsGroup to determine if there's an onset for this outBand
-    onsetsCalc = results["onset"]
-    if onsetsCalc.sum(axis=0) >= self.params.minOnsetsPreGroup:
-      numGroupOnsets = numpy.take(onsetsCalc, bandGroups).sum(axis=1)
+    if USE_NUMEXPR:
+      numOnsetsCalc = numexpr.evaluate("sum(onsetsCalc, axis=0)")
+    else:
+      numOnsetsCalc = onsetsCalc.sum(axis=0)
+
+    # look for numOnsets > minOnsetsGroup to determine if there's an onset for this outBand
+    if numOnsetsCalc >= self.params.minOnsetsPreGroup:
+      groupOnsets = numpy.take(onsetsCalc, bandGroups).astype(numpy.int)
+      
+      if USE_NUMEXPR:
+        numGroupOnsets = numexpr.evaluate("sum(groupOnsets, axis=1)")
+      else:
+        numGroupOnsets = groupOnsets.sum(axis=1)
+
       groupOnsets = numGroupOnsets >= self.params.minOnsetsGroup
     else:
       groupOnsets = numpy.zeros(ngb, numpy.bool)
@@ -392,7 +449,7 @@ class FindBeats(object):
     for key, vals in results.iteritems():
       reducedResults[key] = results[key].take(mids)
     reducedResults["onset"] = groupOnsets
-    
+
     return reducedResults
     
 
