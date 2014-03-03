@@ -1,14 +1,16 @@
 from AuroraViz.CircularBuffer import CircularBuffer2D
 import time
-import numpy
-
+import numpy, scipy.fftpack
+import os
+import cPickle
 
 LINE_PROFILE = False
 TIMING = False
-USE_FFTW = True
+FFT_METHOD = "scipy"
 
-if USE_FFTW:
+if FFT_METHOD == "ftw":
   import pyfftw
+  WISDOM_FILE = "pyfftw-wisdom.txt"
   pyfftw.interfaces.cache.enable()
 
 # otherwise the @profile decorators will get errors
@@ -138,6 +140,10 @@ class FindBeats(object):
     self.audioInput.start()
 
     self.freqs = self._getFreqs()
+    
+    if FFT_METHOD == "fftw" and os.path.exists(WISDOM_FILE):
+      wisdom = cPickle.load(open(WISDOM_FILE))
+      pyfftw.import_wisdom(wisdom)
 
 
   def stop(self):
@@ -183,13 +189,23 @@ class FindBeats(object):
   def _calcFFT(self, data, fftWindow=None):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
-    
-    if USE_FFTW:
-      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
-    else:
-      fft = numpy.fft.rfft(data)
 
-    real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
+    if FFT_METHOD == "fftw":
+      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
+      if not os.path.exists(WISDOM_FILE):
+        wisdom = pyfftw.export_wisdom()
+        cPickle.dump(wisdom, open(WISDOM_FILE,'w'))
+      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
+    elif FFT_METHOD == "numpy":
+      fft = numpy.fft.rfft(data)
+      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
+    else:
+      fft = scipy.fftpack.rfft(data).astype(numpy.float32)
+      if data.shape[0] % 2 == 0:
+	real, imag = fft[1::2], numpy.concatenate([fft[2::2], [0]])
+      else:
+	real, imag = fft[1::2], fft[2::2]
+
     fft = numpy.square(real) + numpy.square(imag)
     fft /= self.audioInput.frameSize**2
 
@@ -198,7 +214,10 @@ class FindBeats(object):
 
   def _getFreqs(self):
     channels, mask = self.channelMap
-    fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+    if FFT_METHOD == "numpy":
+      fftFreqs = numpy.fft.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+    elif FFT_METHOD == "scipy":
+      fftFreqs = scipy.fftpack.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
     freqs = fftFreqs.take(channels)
     return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1).data
 

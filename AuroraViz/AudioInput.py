@@ -54,7 +54,6 @@ from threading import Lock
 
 class AudioInput(object):
   def __init__(self, frameSize=1024, sampleRate=44100, bundleSize=1):
-    # the sound card on the BBB works best in 512 byte chunks
     self.frameSize = frameSize
     self.bundleSize = bundleSize
     self.sampleRate = sampleRate
@@ -109,7 +108,7 @@ class AudioInput(object):
       self.streamData = []
     
     data = numpy.concatenate(data)
-    print "##### Data (%d bundles: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
+    #print "##### Data (%d bundles: %d): %.3f" % (n, data.shape[0], time.time() - self.lastGetTime)
 
     self.lastGetTime = time.time()
     return data
@@ -123,7 +122,7 @@ if sys.platform == "linux2":
     def __init__(self, frameSize=1024, sampleRate=44100, bundleSize=1):
       print "Cards found:", alsaaudio.cards()
     
-      self.inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_NORMAL, card=alsaaudio.cards()[-1])
+      self.inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_NORMAL, card='default')
       self.inp.setchannels(1)
       self.inp.setrate(sampleRate)
       self.inp.setformat(alsaaudio.PCM_FORMAT_S16_LE)
@@ -152,7 +151,7 @@ if sys.platform == "linux2":
         time.sleep(0.1)
 
       data = numpy.concatenate(datas)
-      print "##### Data (%d bundles: %d): %.3f" % (len(datas), data.shape[0], time.time() - self.lastGetTime)
+      #print "##### Data (%d bundles: %d): %.3f" % (len(datas), data.shape[0], time.time() - self.lastGetTime)
       self.lastGetTime = time.time()
     
       return data

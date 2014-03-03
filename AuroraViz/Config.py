@@ -19,7 +19,7 @@ COMM_LISTEN_TIMEOUT_MS = 0
 SERIAL_BAUD_RATE = 115200
 WALL_LEFT_TO_RIGHT = True
 
-DRAWERS = ["Bzr", "AlienBlob"]#, "Halloween"]
+DRAWERS = ["Bzr", "AlienBlob", "Off"]
 
 
 import time
