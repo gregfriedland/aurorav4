@@ -71,6 +71,22 @@ def ma(prev, new, n):
 def ema(prev, new, a):
   return a*prev + (1 - a) * new
 
+#def triangle_wave(length, amplitude):
+#  mid = (length+1)/2
+#  rampUp = np.linspace(0, amplitude, mid)
+#
+#  a = numpy.array.zeros(length, numpy.float32)
+#  a[:mid] = rampUp
+#  a[mid:] = rampUp[::-1]
+#
+#  return a
+
+def ramp(x, maxx, maxy):
+  # boundaries val=0: return=0; val=length/4: return amplitude/2; val=length: return 0
+  peakx = maxx/2.0
+  y = numpy.where(x <= peakx, maxy*x/peakx, maxy*(x-peakx)/peakx)
+  return numpy.clip(y, 0, maxy)
+
 
 class MovingStd(object):
   def __init__(self, shape, a):
@@ -186,11 +202,16 @@ class FindBeats(object):
 
     with Timer("Beat"):
       reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
+
+      currTime = time.time()
+      reducedResults["beatIntensity"] = ramp(currTime - self.lastBeatTimesGroup, self.params.beatHoldTime, 1.0)
+      
       if self.params.numCalcBands != self.params.numGroupBands:
         results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
       else:
         results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
-      
+      results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
+    
     return reducedResults, results
   
   # 13%(3%)

@@ -4,11 +4,7 @@ PLOT_GROUPS = True
 import sys, time, numpy
 if PLOT: import pygame
 
-if sys.platform == "linux2":
-  from AuroraViz.AudioInput import AudioInputAlsa as AudioInput
-else:
-  from AuroraViz.AudioInput import AudioInput
-
+from AuroraViz.AudioInput import AudioInput
 from AuroraViz.FindBeats import FindBeats, FindBeatParams
 from collections import OrderedDict
 
