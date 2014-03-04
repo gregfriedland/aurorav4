@@ -5,10 +5,10 @@ import os
 import cPickle
 import numexpr
 
-USE_NUMEXPR = True
+USE_NUMEXPR = False
 LINE_PROFILE = False
 TIMING = False
-FFT_METHOD = "scipy"
+FFT_METHOD = "numpy"
 
 if FFT_METHOD == "ftw":
   import pyfftw
@@ -32,27 +32,6 @@ class Timer:
   def __exit__(self, *args):
     if TIMING:
       print "%10s: %4.1fms" % (self.name, 1000*(time.time() - self.wall))
-
-
-# multi-passthrough timer
-#class RTimer:
-#  timers = {}
-#  
-#  def __init__(self, name, outputCount=100):
-#    self.name = name
-#    self.outputCount = outputCount
-#    timers[name] = [0,0]
-#  
-#  def __enter__(self):
-#    self.wall = time.time()
-#  
-#  def __exit__(self, *args):
-#    tot, count = timers[self.name]
-#    if count % outputCount == 0:
-#    
-#    timers[self.name] = tot + time.time()-self.wall, count+1
-#    if TIMING and count % 100 == 0:
-#      print "%10s: avg=%.3f" % (self.name, timerstime.clock() - self.cpu, time.time() - self.wall)
 
 
 
@@ -220,36 +199,39 @@ class FindBeats(object):
     if fftWindow == "hann":
       data = numpy.hanning(len(data)) * data
 
-#    if FFT_METHOD == "fftw":
-#      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
-#      if not os.path.exists(WISDOM_FILE):
-#        wisdom = pyfftw.export_wisdom()
-#        cPickle.dump(wisdom, open(WISDOM_FILE,'w'))
-#      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
-#    elif FFT_METHOD == "numpy": # 0.00317211329/call on bbb
-    fft = numpy.fft.rfft(data)
-      
-    if USE_NUMEXPR:
-      #fft.dtype = numpy.complex64
-      fs2 = self.audioInput.frameSize**2
-      fft = numexpr.evaluate("(real(fft)**2 + imag(fft)**2) / fs2")
-    else:
-      fft.dtype = numpy.complex64
-      real, imag = numpy.real(fft), numpy.imag(fft)
+    if FFT_METHOD == "fftw":
+      fft = pyfftw.interfaces.numpy_fft.rfft(data, overwrite_input=False, planner_effort='FFTW_PATIENT')#FFTW_MEASURE')
+      if not os.path.exists(WISDOM_FILE):
+        wisdom = pyfftw.export_wisdom()
+        cPickle.dump(wisdom, open(WISDOM_FILE,'w'))
+      real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
 
       fft = numpy.square(real) + numpy.square(imag)
       fft /= self.audioInput.frameSize**2
-#    else: # 0.003704184704/call on bbb
-#      fft = scipy.fftpack.rfft(data).astype(numpy.float32)
-#      if data.shape[0] % 2 == 0:
-#        real = numpy.concatenate([fft[:1], fft[1::2]])
-#        imag = numpy.concatenate([[0], fft[2::2], [0]])
-#      else:
-#        real = numpy.concatenate([fft[:1], fft[1::2]])
-#        imag = numpy.concatenate([[0], fft[2::2]])
-#
-#    fft = numpy.square(real) + numpy.square(imag)
-#    fft /= self.audioInput.frameSize**2
+    elif FFT_METHOD == "numpy": # 0.00317211329/call on bbb
+      fft = numpy.fft.rfft(data).astype(numpy.float32)
+      
+      if USE_NUMEXPR:
+        #fft.dtype = numpy.complex64
+        fs2 = self.audioInput.frameSize**2
+        fft = numexpr.evaluate("(real(fft)**2 + imag(fft)**2) / fs2")
+      else:
+        #fft.dtype = numpy.complex64
+        real, imag = numpy.real(fft), numpy.imag(fft)
+
+        fft = numpy.square(real) + numpy.square(imag)
+        fft /= self.audioInput.frameSize**2
+    else: # 0.003704184704/call on bbb
+      fft = scipy.fftpack.rfft(data).astype(numpy.float32)
+      if data.shape[0] % 2 == 0:
+        real = numpy.concatenate([fft[:1], fft[1::2]])
+        imag = numpy.concatenate([[0], fft[2::2], [0]])
+      else:
+        real = numpy.concatenate([fft[:1], fft[1::2]])
+        imag = numpy.concatenate([[0], fft[2::2]])
+
+      fft = numpy.square(real) + numpy.square(imag)
+      fft /= self.audioInput.frameSize**2
 
     return fft
 
@@ -275,7 +257,7 @@ class FindBeats(object):
       mask = channels>=n
       channels[mask] = 0
       
-      mask.dtype = numpy.int8
+      #mask.dtype = numpy.int8
       return channels, mask
     else:
       # logbandwidth = log2(1024)/20 = 10/20 = 1/2
@@ -297,7 +279,7 @@ class FindBeats(object):
         channels[band,:len(chs)] = chs
         mask[band,:len(chs)] = False
 
-      mask.dtype = numpy.int8
+      #mask.dtype = numpy.int8
       return channels, mask
 
   # 6% (3%)
@@ -313,7 +295,7 @@ class FindBeats(object):
       count = numexpr.evaluate("sum(1-mask, axis=1)")
       energies = numexpr.evaluate("energies / count")
     else:
-      mask2 = 1-mask
+      mask2 = ~mask
       energiesSum = (mask2*energies).sum(axis=1)
       energiesCount = mask2.sum(axis=1)
       energies = energiesSum/energiesCount
