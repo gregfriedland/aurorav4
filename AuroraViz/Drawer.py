@@ -32,7 +32,9 @@ class Drawer(object):
         self.height = matrix.height
         self.palette = palette
         self._pixels = np.zeros(self.width*self.height*3, dtype=np.uint8) # R11,G11,B11,R12,G12,B12,...
-    
+        self.beatResults = None
+        
+        
     def setColorsByIndex(self, indices):
         """ 
         indices has shape (width,height) with int values corresponding to a palette index
@@ -58,3 +60,11 @@ class Drawer(object):
         self._pixels[2::3] = b
         self.matrix.set_pixels(self._pixels)
 
+    
+    def getFindBeatParams(self):
+        return None
+    
+    
+    def updateBeatResults(self, beatResults):
+        self.beatResults = beatResults
+        

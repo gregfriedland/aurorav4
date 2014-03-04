@@ -56,7 +56,7 @@ class Matrix(object):
         try:
             ports = [port[0] for port in list_ports.comports()]
             print "Found serial ports:  " + " ".join(ports)
-            self._serial = serial.Serial(ports[-1], writeTimeout=0)
+            self._serial = serial.Serial(ports[-1], writeTimeout=0.000001) # don't block
 
             print "Opening serial port: " + self._serial.name
         except serial.serialutil.SerialException, e:
@@ -102,7 +102,10 @@ class Matrix(object):
         # load the data into an ordered array to send to the strip
         data = self._formatSerialData()
         if self._serial:
-            self._serial.write(data)
+            try:
+                self._serial.write(data)
+            except serial.serialutil.SerialTimeoutException:
+                pass
 
 
     # expects data as (width, height, 3) numpy array

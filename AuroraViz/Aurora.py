@@ -2,12 +2,15 @@
 # and sending them to the microcontroller
 
 import sys, time, random, numpy, os, ast, traceback
-from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT
+from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT, ENABLE_AUDIO
 from AuroraViz.Config import SETTINGS_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Comm import Comm
+
+from AuroraViz.FindBeats import FindBeats, FindBeatParams
+from AuroraViz.AudioInput import AudioInput
 
 
 class AuroraViz(object):
@@ -26,6 +29,8 @@ class AuroraViz(object):
         self.interval = 1.0 / FPS
         self.iter = 0
 
+        self.audioInput = self.findBeats = self.findBeatParams = None
+        
         if DEBUG_LEVEL >= 1: print "Setup done"
 
 
@@ -45,6 +50,30 @@ class AuroraViz(object):
 
 
     def loop(self):
+
+        if ENABLE_AUDIO:
+            fbParams = self.drawer.getFindBeatParams()
+            if fbParams is None:
+                self.findBeats = None
+                self.drawer.updateBeatResults(None)
+            else:
+                if self.findBeats is None:
+                    self.audioInput = AudioInput(frameSize=fbParams.frameSize, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
+                    self.findBeats = FindBeats(self.audioInput, fbParams)
+                    beatResultsGroup, beatResultsAll = self.findBeats.findBeats() # FIX A better way to get frequencies
+                    print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
+                elif fbParams != self.findBeatParams:
+                    print "FindBeatParams have changed; restarting"
+                    self.findBeats = FindBeats(self.audioInput, fbParams)
+                    beatResultsGroup, beatResultsAll = self.findBeats.findBeats()
+                    print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
+                
+                # getting the audio data, look for beats and pass it to the drawer
+                beatResults = self.findBeats.findBeats()
+                self.drawer.updateBeatResults(beatResults)
+            self.findBeatParams = fbParams
+                
+        
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
             self.lastUpdateTime = newTime

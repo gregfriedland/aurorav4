@@ -30,19 +30,12 @@ class Halloween(Drawer):
   def draw(self):
     super(Halloween, self).draw()
     
-#    gradient = np.arange(0,self.getNumColors(),self.getNumColors()/self.width)
-#    for y in range(self.height):
-#      self._indices[:,y] = gradient
-#
-#    self.setColorsByIndex(self._indices)
+    gradient = np.arange(0,self.getNumColors(),self.getNumColors()/self.width)
+    for y in range(self.height):
+      self._indices[:,y] = gradient + self.pos
+    self.pos += 5
+    self.setColorsByIndex(self._indices)
 
-    rgbs = np.zeros((self.width, self.height, 3), dtype=np.uint8)
-    n = 40
-    for i in range(n):
-      rgbs[i%self.width, i/self.width, 0] = 254
-      #rgbs[i%self.width, i/self.width, 1] = 2
-      #rgbs[i%self.width, i/self.width, 2] = 3
 
-    self.setColorsByRGB(rgbs)
-    
+
     

@@ -26,7 +26,6 @@ if sys.platform == "linux2":
       datas = []
       while True:
         nframes, data = self.inp.read()
-        #print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
         sys.stdout.flush()
 
         if nframes > 0:
@@ -36,6 +35,7 @@ if sys.platform == "linux2":
           if len(datas) >= self.bundleSize:
             break
         time.sleep(0.1)
+        print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
 
       data = numpy.concatenate(datas)
       #print "##### Data (%d bundles: %d): %.3f" % (len(datas), data.shape[0], time.time() - self.lastGetTime)

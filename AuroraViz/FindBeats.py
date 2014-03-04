@@ -26,8 +26,9 @@ class Timer:
     self.name = name
   
   def __enter__(self):
-    self.cpu = time.clock()
-    self.wall = time.time()
+    if TIMING:
+      self.cpu = time.clock()
+      self.wall = time.time()
   
   def __exit__(self, *args):
     if TIMING:
@@ -121,7 +122,16 @@ class FindBeatParams(object):
     self.showBands = range(self.numGroupBands)
     self.__dict__.update(kwargs)
 
+  def __eq__(self, other):
+      print self.__dict__
+      print other.__dict__
+      print
+      return self.__dict__ == other.__dict__
 
+  def __ne__(self, other):
+      return self.__dict__ != other.__dict__
+    
+  
 class FindBeats(object):
   def __init__(self, audioInput, params):
     self.audioInput = audioInput
@@ -151,46 +161,46 @@ class FindBeats(object):
   # 80% (5%)
   @profile
   def findBeats(self):
-    with Timer("Wait"):
-      data = self.audioInput.get()
+    #with Timer("Wait"):
+    data = self.audioInput.get()
 
-    with Timer("FFT"):
-      fft = self._calcFFT(data, fftWindow=self.params.fftWindow)
+    #with Timer("FFT"):
+    fft = self._calcFFT(data, fftWindow=self.params.fftWindow)
     #return {"freq":self.freqs}, {} # DEBUG
     
-    with Timer("Energies"):
-      energies = self._getEnergies(fft)
+    #with Timer("Energies"):
+    energies = self._getEnergies(fft)
 
-      # transform energies to log scale
-      if USE_NUMEXPR:
-        scale = self.params.energyScale
-        energies = numexpr.evaluate("log10(energies) / scale")
-        energies = numexpr.evaluate("where(energies<0, energies, 0)")
-      else:
-        energies = numpy.log10(energies) / self.params.energyScale
-        energies[energies<0] = 0
+    # transform energies to log scale
+    if USE_NUMEXPR:
+      scale = self.params.energyScale
+      energies = numexpr.evaluate("log10(energies) / scale")
+      energies = numexpr.evaluate("where(energies<0, energies, 0)")
+    else:
+      energies = numpy.log10(energies) / self.params.energyScale
+      energies[energies<0] = 0
     #return {"freq":self.freqs}, {} # DEBUG
 
-    with Timer("Onsets"):
-      results = self._findOnsets(energies)
-      results["freq"] = self.freqs
+    #with Timer("Onsets"):
+    results = self._findOnsets(energies)
+    results["freq"] = self.freqs
     #return {"freq":self.freqs}, {} # DEBUG
 
-    with Timer("Group"):
-      reducedResults = self._groupResults(results)
+    #with Timer("Group"):
+    reducedResults = self._groupResults(results)
     #return {"freq":self.freqs}, {} # DEBUG
 
-    with Timer("Beat"):
-      reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
+    #with Timer("Beat"):
+    reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
 
-      currTime = time.time()
-      reducedResults["beatIntensity"] = ramp(currTime - self.lastBeatTimesGroup, self.params.beatHoldTime, 1.0)
+    currTime = time.time()
+    reducedResults["beatIntensity"] = ramp(currTime - self.lastBeatTimesGroup, self.params.beatHoldTime, 1.0)
       
-      if self.params.numCalcBands != self.params.numGroupBands:
-        results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
-      else:
-        results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
-      results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
+    if self.params.numCalcBands != self.params.numGroupBands:
+      results["beat"] = numpy.repeat(reducedResults["beat"], self.params.numCalcBands/self.params.numGroupBands)
+    else:
+      results["beat"] = self._findBeats(results["onset"], self.lastBeatTimesCalc)
+    results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
     
     return reducedResults, results
   
