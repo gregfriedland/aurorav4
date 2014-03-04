@@ -1,5 +1,5 @@
 
-START_DRAWER = "AlienBlob" # the drawer to start with on boot
+START_DRAWER = "BeatBouncer" # the drawer to start with on boot
 DEBUG_LEVEL = 1
 OUTPUT_IMAGE_FREQ = 0
 
@@ -19,7 +19,7 @@ COMM_LISTEN_TIMEOUT_MS = 0
 SERIAL_BAUD_RATE = 115200
 WALL_LEFT_TO_RIGHT = True
 
-DRAWERS = ["Bzr", "AlienBlob", "Off"]
+DRAWERS = ["Bzr", "AlienBlob", "BeatBouncer", "Off"]
 
 
 import time

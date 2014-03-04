@@ -5,12 +5,12 @@ import numpy as np
 import random
 
 class Halloween(Drawer):
-  SPEED_MULTIPLIER = 0.07
+  SPEED_MULTIPLIER = 1
   NAME = "Halloween"
   
   def __init__(self, matrix, palette):
     super(Halloween, self).__init__(matrix, palette)
-    self.settings = {"Speed": 20, "ColorCycling":0, "Zoom": 70}
+    self.settings = {"Speed": 20, "ColorCycling":0, "Zoom":0}
     self._indices = np.zeros((matrix.width, matrix.height), dtype=np.int32)
   
   def getSettingsRanges(self):
