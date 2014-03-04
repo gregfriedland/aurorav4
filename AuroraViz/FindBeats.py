@@ -63,7 +63,7 @@ def ema(prev, new, a):
 def ramp(x, maxx, maxy):
   # boundaries val=0: return=0; val=length/4: return amplitude/2; val=length: return 0
   peakx = maxx/2.0
-  y = numpy.where(x <= peakx, maxy*x/peakx, maxy*(x-peakx)/peakx)
+  y = numpy.where(x <= peakx, maxy*x/peakx, maxy*(peakx-x)/peakx)
   return numpy.clip(y, 0, maxy)
 
 
@@ -116,8 +116,9 @@ class FindBeatParams(object):
     
     self.frameSize = 1024
     self.sampleRate = 44100
-    self.numBundles = 1
+    self.bundleSize = 1
 
+    self.showBands = range(self.numGroupBands)
     self.__dict__.update(kwargs)
 
 
@@ -209,7 +210,7 @@ class FindBeats(object):
       fft = numpy.square(real) + numpy.square(imag)
       fft /= self.audioInput.frameSize**2
     elif FFT_METHOD == "numpy": # 0.00317211329/call on bbb
-      fft = numpy.fft.rfft(data).astype(numpy.float32)
+      fft = numpy.fft.rfft(data).astype(numpy.complex64)
       
       if USE_NUMEXPR:
         #fft.dtype = numpy.complex64

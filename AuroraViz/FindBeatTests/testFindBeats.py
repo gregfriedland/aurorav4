@@ -39,7 +39,7 @@ from collections import OrderedDict
 # 8:good, 9:mostly very good, 2:excellent, 1:very good (mostly all-channel beats?), 5:mostly very good, 12:excellent
 # 14:ok, 15:very good, 11: mostly very good, 16:very good, 17: very good, 10:good 6:moslty good?, 18:good
 # increasing only, higher minonsets, lower sensitivity
-#PLOT_BANDS = (8, 20, 50)
+#PLOT_BANDS = (3, 8, 15, 30, 50)
 #params = FindBeatParams(64, 64, minOnsetsOut=15, minOnsetsGroup=1, beatHoldTime=0.25, beatWaitTime=0.25,
 #                        logScale=True, frameSize=1024, energyScale=6,
 #                        avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
@@ -57,12 +57,12 @@ from collections import OrderedDict
 
 
 # onset grouping
-#1:excellent, 6:poor, 14:poor, 12:excellent, 19:good, 7:good, 2:very good, 20:very good, 21:good, 22:fair, 23:poor
+# on mac: 1:excellent, 6:poor, 14:poor, 12:excellent, 19:good, 7:good, 2:very good, 20:very good, 21:good, 22:fair, 23:poor
 if PLOT_GROUPS:
   PLOT_BANDS = range(6)
 else:
   PLOT_BANDS = range(100)
-params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=10, beatHoldTime=0.25, beatWaitTime=0.25,
+params = FindBeatParams(120, 6, minOnsetsPreGroup=15, minOnsetsGroup=7, beatHoldTime=0.25, beatWaitTime=0.25,
                         logScale=True, frameSize=940, energyScale=6, bundleSize=1,
                         avgWindow=3, derivDist=3, derivActions=["sum", "increasing"], onsetCheck=None, sensitivity=3,
                         onsetWait=5)
@@ -117,9 +117,12 @@ if __name__ == "__main__":
 
     # plot the params over time
     if not PLOT:
-      line =  "o " + "".join(["." if beatResults["onset"][b] else " " for b in PLOT_BANDS]) + "     "
-      line += "b " + "".join(["#" if beatResults["beat"][b] else " " for b in PLOT_BANDS])
-      print line
+      #line =  "o " + "".join(["." if beatResults["onset"][b] else " " for b in PLOT_BANDS]) + "     "
+      #line += "b " + "".join(["#" if beatResults["beat"][b] else " " for b in PLOT_BANDS])
+      #print line
+      
+      #print "".join(numpy.where(beatResultsAll["onset"], "*", " "))
+      print "".join(numpy.where(beatResults["onset"], "*", " "))
     else:
       # pause the plotting if any key is pressed
       events = pygame.event.get()
