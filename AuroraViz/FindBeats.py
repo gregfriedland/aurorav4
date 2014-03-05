@@ -133,8 +133,7 @@ class FindBeatParams(object):
     
   
 class FindBeats(object):
-  def __init__(self, audioInput, params):
-    self.audioInput = audioInput
+  def __init__(self, params):
     self.params = params
     self.meanEnergies = CircularBuffer2D(self.params.derivDist, params.numCalcBands)
     self.onsets = CircularBuffer2D(self.params.onsetWait, params.numCalcBands)
@@ -145,7 +144,7 @@ class FindBeats(object):
 
 
     self.channelMap = self._getChannelMap()
-    self.audioInput.start()
+#    self.audioInput.start()
 
     self.freqs = self._getFreqs()
     
@@ -154,15 +153,15 @@ class FindBeats(object):
       pyfftw.import_wisdom(wisdom)
 
 
-  def stop(self):
-    self.audioInput.stop()
+#  def stop(self):
+#    self.audioInput.stop()
   
   
   # 80% (5%)
   @profile
-  def findBeats(self):
+  def findBeats(self, data):
     #with Timer("Wait"):
-    data = self.audioInput.get()
+    #data = self.audioInput.get()
 
     #with Timer("FFT"):
     fft = self._calcFFT(data, fftWindow=self.params.fftWindow)
@@ -218,20 +217,20 @@ class FindBeats(object):
       real, imag = numpy.real(fft).astype(numpy.float32), numpy.imag(fft).astype(numpy.float32)
 
       fft = numpy.square(real) + numpy.square(imag)
-      fft /= self.audioInput.frameSize**2
+      fft /= self.params.frameSize**2
     elif FFT_METHOD == "numpy": # 0.00317211329/call on bbb
       fft = numpy.fft.rfft(data).astype(numpy.complex64)
       
       if USE_NUMEXPR:
         #fft.dtype = numpy.complex64
-        fs2 = self.audioInput.frameSize**2
+        fs2 = self.params.frameSize**2
         fft = numexpr.evaluate("(real(fft)**2 + imag(fft)**2) / fs2")
       else:
         #fft.dtype = numpy.complex64
         real, imag = numpy.real(fft), numpy.imag(fft)
 
         fft = numpy.square(real) + numpy.square(imag)
-        fft /= self.audioInput.frameSize**2
+        fft /= self.params.frameSize**2
     else: # 0.003704184704/call on bbb
       fft = scipy.fftpack.rfft(data).astype(numpy.float32)
       if data.shape[0] % 2 == 0:
@@ -242,7 +241,7 @@ class FindBeats(object):
         imag = numpy.concatenate([[0], fft[2::2]])
 
       fft = numpy.square(real) + numpy.square(imag)
-      fft /= self.audioInput.frameSize**2
+      fft /= self.params.frameSize**2
 
     return fft
 
@@ -251,7 +250,7 @@ class FindBeats(object):
     channels, mask = self.channelMap
     if FFT_METHOD in ("numpy", "scipy"):
       # numpy.fft.rfftfreq is not in numpy v1.7 or previously
-      fftFreqs = scipy.fftpack.rfftfreq(self.audioInput.frameSize, 1.0/self.audioInput.sampleRate)
+      fftFreqs = scipy.fftpack.rfftfreq(self.params.frameSize, 1.0/self.params.sampleRate)
       fftFreqs = fftFreqs.take([0]+range(1,len(fftFreqs),2))
     else:
       raise Exception("Not implemented")
@@ -260,7 +259,7 @@ class FindBeats(object):
 
 
   def _getChannelMap(self):
-    n = self.audioInput.frameSize/2+1
+    n = self.params.frameSize/2+1
   
     if not self.params.logScale:
       bandWidth = int(numpy.ceil(float(n)/self.params.numCalcBands))

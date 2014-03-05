@@ -1,12 +1,18 @@
 PLOT = False
 PLOT_GROUPS = True
 
+
 import sys, time, numpy
 if PLOT: import pygame
 
 from AuroraViz.AudioInput import AudioInput
-from AuroraViz.FindBeats import FindBeats, FindBeatParams
+from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
+
+import pyximport
+pyximport.install()
+from AuroraViz.cFindBeats import FindBeats
+#from AuroraViz.FindBeats import FindBeats
 
 
 # songs:
@@ -95,11 +101,12 @@ if __name__ == "__main__":
     display = pygame.display.set_mode((WIDTH, HEIGHT))
     display.fill((0,0,0))
 
-  ai = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate, bundleSize=params.bundleSize)
+  audioInput = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate, bundleSize=params.bundleSize)
+  audioInput.start()
 
-  fb = FindBeats(ai, params)
+  fb = FindBeats(params)
                  
-  beatResultsGroup, beatResults = fb.findBeats()
+  beatResultsGroup, beatResults = fb.findBeats(audioInput.get())
   print "Frequencies:", beatResultsGroup["freq"].astype(int)#[int(beatResultsGroup["freq"][b]) for b in range(params.numGroupBands)]
 
   panelHeight = HEIGHT/len(PLOT_BANDS)
@@ -108,7 +115,7 @@ if __name__ == "__main__":
   pause = False
 
   while True:
-    beatResultsGroup, beatResultsAll = fb.findBeats()
+    beatResultsGroup, beatResultsAll = fb.findBeats(audioInput.get())
     if PLOT_GROUPS:
       beatResults = beatResultsGroup
     else:
