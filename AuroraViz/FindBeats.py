@@ -121,6 +121,9 @@ class FindBeatParams(object):
 
     self.showBands = range(self.numGroupBands)
     self.__dict__.update(kwargs)
+  
+    assert(self.beatWaitTime >= self.beatHoldTime)
+
 
   def __eq__(self, other):
       #print self.__dict__
@@ -141,8 +144,8 @@ class FindBeats(object):
     self.onsets = CircularBuffer2D(self.params.onsetWait, params.numCalcBands)
     self.derivEMStd = MovingStd((params.numCalcBands), 1-params.stdAlpha)
     
-    self.lastBeatTimesCalc = numpy.zeros(params.numCalcBands, numpy.float64)
-    self.lastBeatTimesGroup = numpy.zeros(params.numGroupBands, numpy.float64)
+    self.lastBeatTimesCalc = numpy.zeros(params.numCalcBands, numpy.float64) - 2*params.beatWaitTime
+    self.lastBeatTimesGroup = numpy.zeros(params.numGroupBands, numpy.float64) - 2*params.beatWaitTime
 
 
     self.channelMap = self._getChannelMap()
@@ -439,11 +442,16 @@ class FindBeats(object):
         enoughOnsets = onsets & (numOnsets >= minOnsets)
     
       beats = numpy.zeros(onsets.shape, numpy.bool)
+      #print "pyonsets", onsets
+      #print "pybeats1", beats
       beats[holding] = True
+      #print "pybeats2", beats
       waitingNotHolding = ~holding & waiting
       beats[waitingNotHolding] = False
+      #print "pybeats3", beats
       enoughOnsetsNotWaitingNotHolding = ~holding & ~waiting & enoughOnsets
       beats[enoughOnsetsNotWaitingNotHolding] = True
+      #print "pybeats4", beats
       lastBeatTimes[enoughOnsetsNotWaitingNotHolding] = currentTime
 
     return beats

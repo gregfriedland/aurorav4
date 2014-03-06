@@ -111,13 +111,13 @@ if __name__ == "__main__":
     fbpy = FindBeats(params)
   fb = cFindBeats(params)
 
-  data = audioInput.get()
-  beatResultsGroup, beatResults = fb.findBeats(data)
-  print "Frequencies:", beatResultsGroup["freq"].astype(int)
+  #data = audioInput.get()
+  #beatResultsGroup, beatResults = fb.findBeats(data)
+  #print "Frequencies:", beatResultsGroup["freq"]
 
-  if CYTHON_COMPARE:
-    beatResultsGroupPy, beatResultsPy = fbpy.findBeats(data)
-    print "FrequenciesPy:", beatResultsGroupPy["freq"].astype(int)
+#  if CYTHON_COMPARE:
+#    beatResultsGroupPy, beatResultsPy = fbpy.findBeats(data)
+#    print "FrequenciesPy:", beatResultsGroupPy["freq"].astype(int)
 
 
   panelHeight = HEIGHT/len(PLOT_BANDS)
