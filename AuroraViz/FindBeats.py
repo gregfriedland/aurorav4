@@ -123,9 +123,9 @@ class FindBeatParams(object):
     self.__dict__.update(kwargs)
 
   def __eq__(self, other):
-      print self.__dict__
-      print other.__dict__
-      print
+      #print self.__dict__
+      #print other.__dict__
+      #print
       return self.__dict__ == other.__dict__
 
   def __ne__(self, other):
@@ -134,16 +134,19 @@ class FindBeatParams(object):
   
 class FindBeats(object):
   def __init__(self, params):
+    self.startTime = time.time()
+  
     self.params = params
     self.meanEnergies = CircularBuffer2D(self.params.derivDist, params.numCalcBands)
     self.onsets = CircularBuffer2D(self.params.onsetWait, params.numCalcBands)
     self.derivEMStd = MovingStd((params.numCalcBands), 1-params.stdAlpha)
     
-    self.lastBeatTimesCalc = numpy.zeros(params.numCalcBands, numpy.float)
-    self.lastBeatTimesGroup = numpy.zeros(params.numGroupBands, numpy.float)
+    self.lastBeatTimesCalc = numpy.zeros(params.numCalcBands, numpy.float64)
+    self.lastBeatTimesGroup = numpy.zeros(params.numGroupBands, numpy.float64)
 
 
     self.channelMap = self._getChannelMap()
+
 #    self.audioInput.start()
 
     self.freqs = self._getFreqs()
@@ -164,11 +167,11 @@ class FindBeats(object):
     #data = self.audioInput.get()
 
     #with Timer("FFT"):
-    fft = self._calcFFT(data, fftWindow=self.params.fftWindow)
+    fftData = self._calcFFT(data, fftWindow=self.params.fftWindow)
     #return {"freq":self.freqs}, {} # DEBUG
     
     #with Timer("Energies"):
-    energies = self._getEnergies(fft)
+    energies = self._getEnergies(fftData)
 
     # transform energies to log scale
     if USE_NUMEXPR:
@@ -183,16 +186,23 @@ class FindBeats(object):
     #with Timer("Onsets"):
     results = self._findOnsets(energies)
     results["freq"] = self.freqs
+    results["fft"] = fftData
+
+    channels, mask = self.channelMap
+    results["bandMap"] = numpy.where(~mask)[0]
+    results["lastBeatTime"] = self.lastBeatTimesCalc
+
     #return {"freq":self.freqs}, {} # DEBUG
 
     #with Timer("Group"):
     reducedResults = self._groupResults(results)
+    reducedResults["lastBeatTime"] = self.lastBeatTimesGroup
     #return {"freq":self.freqs}, {} # DEBUG
 
     #with Timer("Beat"):
     reducedResults["beat"] = self._findBeats(reducedResults["onset"], self.lastBeatTimesGroup)
 
-    currTime = time.time()
+    currTime = time.time() - self.startTime
     reducedResults["beatIntensity"] = ramp(currTime - self.lastBeatTimesGroup, self.params.beatHoldTime, 1.0)
       
     if self.params.numCalcBands != self.params.numGroupBands:
@@ -220,6 +230,7 @@ class FindBeats(object):
       fft /= self.params.frameSize**2
     elif FFT_METHOD == "numpy": # 0.00317211329/call on bbb
       fft = numpy.fft.rfft(data).astype(numpy.complex64)
+      #print "numypy fft size:", fft.shape, data.shape
       
       if USE_NUMEXPR:
         #fft.dtype = numpy.complex64
@@ -248,6 +259,8 @@ class FindBeats(object):
 
   def _getFreqs(self):
     channels, mask = self.channelMap
+    #print "python channels:", numpy.where(~mask)[0].shape[0],channels, numpy.where(~mask)[0]
+    
     if FFT_METHOD in ("numpy", "scipy"):
       # numpy.fft.rfftfreq is not in numpy v1.7 or previously
       fftFreqs = scipy.fftpack.rfftfreq(self.params.frameSize, 1.0/self.params.sampleRate)
@@ -255,14 +268,15 @@ class FindBeats(object):
     else:
       raise Exception("Not implemented")
     freqs = fftFreqs.take(channels)
-    return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1).data
+    return numpy.ma.median(numpy.ma.masked_array(freqs, mask),axis=1).data.astype(numpy.int32)
 
 
   def _getChannelMap(self):
-    n = self.params.frameSize/2+1
+    nf = self.params.frameSize/2+1
+    ncb = self.params.numCalcBands
   
     if not self.params.logScale:
-      bandWidth = int(numpy.ceil(float(n)/self.params.numCalcBands))
+      bandWidth = int(numpy.ceil(float(nf)/self.params.numCalcBands))
       channels = numpy.arange(self.params.numCalcBands*bandWidth).reshape((self.params.numCalcBands, bandWidth))
       mask = channels>=n
       channels[mask] = 0
@@ -272,24 +286,34 @@ class FindBeats(object):
     else:
       # logbandwidth = log2(1024)/20 = 10/20 = 1/2
       # 2^0.5 = 1.4, 2^1=2, 2^1.5=2.8, 2^2=4
-      logBandWidth = numpy.log2(n) / self.params.numCalcBands
-      channelsPerBand = numpy.power(2,logBandWidth*numpy.arange(self.params.numCalcBands))
-      channelsPerBand = channelsPerBand / channelsPerBand.sum() * n
-      channelsPerBand = channelsPerBand.astype(int)
-      channelsPerBand[channelsPerBand==0] = 1
+      logBandWidth = numpy.log2(nf) / ncb
       
-      channels = numpy.zeros((self.params.numCalcBands, channelsPerBand.max()), numpy.int)
-      mask = numpy.ones((self.params.numCalcBands, channelsPerBand.max()), numpy.bool)
+      # create array of size ncb with number of frames per band in each entry
+      bandCounts = numpy.power(2,logBandWidth*numpy.arange(ncb))
+      bandCounts = bandCounts * nf / bandCounts.sum()
+      bandCounts = bandCounts.astype(numpy.int32)
+      bandCounts[bandCounts==0] = 1
+      diff = bandCounts.sum() - nf
+      assert(diff >= 0)
+      bandCounts[-diff:] -= 1
+    
+      calcBands = numpy.arange(self.params.numCalcBands,dtype=numpy.int32)
+      bandMap = numpy.repeat(calcBands, bandCounts)
+    
+
+      channels = numpy.zeros((self.params.numCalcBands, bandCounts.max()), numpy.int)
+      mask = numpy.ones((self.params.numCalcBands, bandCounts.max()), numpy.bool)
       currChannel = 0
       for band in range(self.params.numCalcBands):
-        channelsThisBand = max(1, int(round(channelsPerBand[band])))
-        endChannel = min(currChannel + channelsThisBand, n)
+        channelsThisBand = max(1, int(round(bandCounts[band])))
+        endChannel = min(currChannel + channelsThisBand, nf)
         chs = range(currChannel, endChannel)
         currChannel = endChannel
         channels[band,:len(chs)] = chs
         mask[band,:len(chs)] = False
 
       #mask.dtype = numpy.int8
+      #print mask
       return channels, mask
 
   # 6% (3%)
@@ -311,6 +335,7 @@ class FindBeats(object):
       energies = energiesSum/energiesCount
     
     #print energiesCount, energiesSum
+    #print "python energies pre log:", energies.shape, energies
 
     return energies
 
@@ -374,7 +399,7 @@ class FindBeats(object):
     self.onsets.append(onsets)
 
     return {"energy":energies, "meanE":self.meanEnergies.get(), "derivE":derivEs,
-      "derivCutoffE":derivCutoffEs, "onset":onsets}
+      "derivCutoffE":derivCutoffEs, "onset":onsets, "stdDerivE":stdDerivEs}
 
   # 3% (2.5%)
   @profile
@@ -384,7 +409,7 @@ class FindBeats(object):
       numOnsets = onsets.sum()
       enoughOnsets = numexpr.evaluate("onsets & (numOnsets >= minOnsets)")
       
-      currentTime = time.time()
+      currentTime = time.time() - self.startTime
       timeDiff = currentTime - lastBeatTimes
       holding = timeDiff <= self.params.beatHoldTime
       waiting = (timeDiff > self.params.beatHoldTime) & (timeDiff <= self.params.beatWaitTime)
@@ -393,7 +418,7 @@ class FindBeats(object):
       lastBeatTimes = numexpr.evaluate("where(enoughOnsets & ~holding & ~waiting, currentTime, lastBeatTimes)")
     else:
       # then determine beats
-      currentTime = time.time()
+      currentTime = time.time() - self.startTime
       timeDiff = currentTime - lastBeatTimes
       holding = timeDiff <= self.params.beatHoldTime
       waiting = timeDiff <= self.params.beatWaitTime

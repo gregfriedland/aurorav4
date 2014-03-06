@@ -1,6 +1,7 @@
 PLOT = False
 PLOT_GROUPS = True
-
+USE_CYTHON = True
+CYTHON_COMPARE = True
 
 import sys, time, numpy
 if PLOT: import pygame
@@ -9,10 +10,12 @@ from AuroraViz.AudioInput import AudioInput
 from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
 
+#if USE_CYTHON:
 import pyximport
 pyximport.install()
-from AuroraViz.cFindBeats import FindBeats
-#from AuroraViz.FindBeats import FindBeats
+from AuroraViz.cFindBeats import FindBeats as cFindBeats
+#else:
+from AuroraViz.FindBeats import FindBeats
 
 
 # songs:
@@ -104,10 +107,18 @@ if __name__ == "__main__":
   audioInput = AudioInput(frameSize=params.frameSize, sampleRate=params.sampleRate, bundleSize=params.bundleSize)
   audioInput.start()
 
-  fb = FindBeats(params)
-                 
-  beatResultsGroup, beatResults = fb.findBeats(audioInput.get())
-  print "Frequencies:", beatResultsGroup["freq"].astype(int)#[int(beatResultsGroup["freq"][b]) for b in range(params.numGroupBands)]
+  if CYTHON_COMPARE:
+    fbpy = FindBeats(params)
+  fb = cFindBeats(params)
+
+  data = audioInput.get()
+  beatResultsGroup, beatResults = fb.findBeats(data)
+  print "Frequencies:", beatResultsGroup["freq"].astype(int)
+
+  if CYTHON_COMPARE:
+    beatResultsGroupPy, beatResultsPy = fbpy.findBeats(data)
+    print "FrequenciesPy:", beatResultsGroupPy["freq"].astype(int)
+
 
   panelHeight = HEIGHT/len(PLOT_BANDS)
   lastBeatResults = None
@@ -115,11 +126,43 @@ if __name__ == "__main__":
   pause = False
 
   while True:
-    beatResultsGroup, beatResultsAll = fb.findBeats(audioInput.get())
+    data = audioInput.get()
+    #print "data", data.dtype, data[:10]
+
+    beatResultsGroup, beatResultsAll = fb.findBeats(data)
     if PLOT_GROUPS:
       beatResults = beatResultsGroup
     else:
       beatResults = beatResultsAll
+
+    if CYTHON_COMPARE:
+      beatResultsGroupPy, beatResultsAllPy = fbpy.findBeats(data)
+
+      numpy.set_printoptions(suppress=False, precision=3, linewidth=150)
+      allParams = ["bandMap", "freq", "fft", "energy", "meanE", "derivE", "stdDerivE", "derivCutoffE", "onset", "beat", "lastBeatTime"]
+      groupParams = ["onset", "beat", "lastBeatTime"]
+
+      for type, params, beatResults, beatResultsPy in \
+          zip(["All", "Group"], [allParams, groupParams],
+          [beatResultsAll, beatResultsGroup],
+          [beatResultsAllPy, beatResultsGroupPy]):
+        print "#####", type
+        for param in params:
+          c, p = beatResults[param], beatResultsPy[param]
+          if c.dtype == numpy.bool: c = c.astype(numpy.uint8)
+          if p.dtype == numpy.bool: p = p.astype(numpy.uint8)
+          same = numpy.allclose(c,p)
+          print "param=%s same=%s numSame=%d maxDiff=%.4f" % \
+            (param, same, numpy.isclose(c,p).sum(),
+            numpy.absolute(c-p).max())
+          if True or not same:
+            print "cython: len=", len(c)
+            print c
+            print "python: len=", len(p)
+            print p
+        print
+      print
+
 
 
     # plot the params over time

@@ -109,7 +109,7 @@ else:
       
       
       with self.lock:
-        data = self.streamData
+        data = self.streamData[:self.bundleSize]
         self.streamData = []
       
       data = numpy.concatenate(data)
