@@ -14,7 +14,8 @@ ctypedef np.int32_t int32
 
 from libc.math cimport log10, log2, sqrt
 
-#from AuroraViz.AudioInput import AudioInput
+
+
 
 cdef class FindBeatData(object):
   cdef int32 meanEsIndex, onsetsIndex
@@ -53,6 +54,7 @@ cdef class FindBeatData(object):
     self.bandMap = np.zeros(numBands,np.int32)
     
     self.lastBeatTimes = np.zeros(numBands, np.float32)
+    cdef int b
     for b in range(numBands):
       self.lastBeatTimes[b] = lastBeatStartTime
 
@@ -87,8 +89,8 @@ cdef class FindBeatData(object):
 cdef class FindBeats(object):
   cdef FindBeatData d, groupD
   cdef double startTime
+  cdef int32 [:] groupBandMap, numGroupOnsets
   cdef params
-  
   
   def __init__(self, params):
     self.startTime = time.time()
@@ -98,6 +100,10 @@ cdef class FindBeats(object):
                       self.params.onsetWait, self.params.derivDist, -self.params.beatWaitTime*2)
     self.groupD = FindBeatData(self.params.frameSize, self.params.numGroupBands,
                         self.params.onsetWait, self.params.derivDist, -self.params.beatWaitTime*2)
+
+    self.groupBandMap = np.repeat(np.arange(params.numGroupBands,dtype=np.int32),
+                                  params.numCalcBands/params.numGroupBands)
+    self.numGroupOnsets = np.zeros(params.numGroupBands, np.int32)
 
     self._loadBandMap()
     self._getFreqs()
@@ -139,6 +145,7 @@ cdef class FindBeats(object):
 
     #print "cython channels:", [a for a in self.d.bandMap]
     freqs = np.zeros(self.params.numCalcBands, np.int32)
+    cdef int b
     for b in range(self.params.numCalcBands):
       count = self.d.bandCounts[b]
       finds = np.where(np.array(bandMap,np.int32) == b) # this cast is necessary b/c typed mem views don't work well with numpy ops
@@ -148,7 +155,7 @@ cdef class FindBeats(object):
     #print "_getFreqs:", freqs
     
 
-  cpdef findBeats(self, short [:] data):
+  def findBeats(self, short [:] data):
     self._calcFFT(data)
     self._getEnergies()
     self._findOnsets()
@@ -326,7 +333,7 @@ cdef class FindBeats(object):
     cdef int32 gb, cb
 
     # create map of cb to gb
-    cdef np.ndarray[np.int32_t, ndim=1] groupBandMap = np.repeat(np.arange(ngb,dtype=np.int32), bandsPerGroup)
+    cdef int32 [:] groupBandMap = self.groupBandMap
 
     # count total onsets
     cdef unsigned char [:] newOnsets = self.d["onset"]
@@ -336,20 +343,24 @@ cdef class FindBeats(object):
         numOnsetsCalc += 1
 
     # group onsets
-    cdef unsigned char [:] groupOnsets = np.zeros(ngb, np.uint8)
+    #cdef unsigned char [:] groupOnsets = np.zeros(ngb, np.uint8)
+    cdef unsigned char [:] groupOnsets = self.groupD.onsets[self.groupD.onsetsIndex,:]
     cdef int32 [:] numGroupOnsets = np.zeros(ngb, np.int32)
+    cdef int minOnsetsGroup = self.params.minOnsetsGroup
+
+    # count group onsets
+    for gb in range(ngb):
+      numGroupOnsets[gb] = 0
+      groupOnsets[gb] = 0
+
     if numOnsetsCalc >= self.params.minOnsetsPreGroup:
-      # count group onsets
-      for gb in range(ngb):
-        numGroupOnsets[gb] = 0
-        groupOnsets[gb] = 0
       
       for cb in range(ncb):
         gb = groupBandMap[cb]
         numGroupOnsets[gb] += newOnsets[cb]
       
       for gb in range(ngb):
-        groupOnsets[gb] = numGroupOnsets[gb] >= self.params.minOnsetsGroup
+        groupOnsets[gb] = numGroupOnsets[gb] >= minOnsetsGroup
     #print "newOnsets", np.array(newOnsets)
     #print "numgroupOnsets", np.array(numGroupOnsets)
 
@@ -357,9 +368,14 @@ cdef class FindBeats(object):
     cdef int32 [:] freqs = self.d.freqs
     cdef int32 [:] groupFreqs = self.groupD.freqs
     for gb in range(ngb):
-      cbs = np.where(groupBandMap == gb)[0]
+      for cb in range(ncb):
+        if groupBandMap[cb] == gb:
+          groupFreqs[gb] = freqs[cb+bandsPerGroup/2]
+          break
+      
+      #cbs = np.where(groupBandMap == gb)[0]
       #print cbs, bandsPerGroup, cbs[len(cbs)/2]
-      groupFreqs[gb] = freqs[cbs[len(cbs)/2]]
+      #groupFreqs[gb] = freqs[cbs[len(cbs)/2]]
           #for i in range(len(cbs)):
       #  if i == bandsPerGroup/2:
       #    print i, cbs[i]
@@ -367,7 +383,7 @@ cdef class FindBeats(object):
       #    break
     #print np.array(groupFreqs)
     
-    self.groupD.onsets[self.groupD.onsetsIndex,:] = groupOnsets
+    #self.groupD.onsets[self.groupD.onsetsIndex,:] = groupOnsets
 
     #print "groupOnsets pre", np.array(groupOnsets)
     #print "groupOnsets post", np.array(self.groupD.onsets[self.groupD.onsetsIndex,:])
