@@ -1,7 +1,7 @@
 PLOT = False
 PLOT_GROUPS = True
 USE_CYTHON = True
-CYTHON_COMPARE = True
+CYTHON_COMPARE = False
 
 import sys, time, numpy
 if PLOT: import pygame
