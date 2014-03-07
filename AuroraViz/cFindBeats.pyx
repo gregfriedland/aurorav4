@@ -2,7 +2,9 @@
 #cython: boundscheck=False
 #cython: wraparound=False
 #cython: cdivision=True
-#cython: profile=True
+#cython: overflowcheck=False
+#cython: always_allow_keywords=False
+####cython: profile=True
 
 import numpy as np
 cimport numpy as np
@@ -15,6 +17,15 @@ ctypedef np.int32_t int32
 
 from libc.math cimport log10, log2, sqrt
 
+from numpy.fft import fftpack_lite
+
+
+# This tries to call C directly but causes a lockup
+#cdef extern from "./lib/cfftpack.h":
+#  ctypedef float Treal
+#  void rfftf(int N, Treal data[], const Treal wrk[])
+#  void rffti(int N, Treal wrk[])
+
 
 
 
@@ -26,6 +37,7 @@ cdef class FindBeatData(object):
   cdef float [:,:] meanEs
   cdef float [:] fftData, energies, newMeanEs, fluxEs, lastStdFluxEs, stdFluxEs
   cdef float [:] fluxCutoffEs, movVar, movMean, lastBeatTimes
+  cdef double [:] wsave
   
 
   def __init__(self, frameSize, numBands, onsetHistSize, meanHistSize,
@@ -58,6 +70,8 @@ cdef class FindBeatData(object):
     cdef int b
     for b in range(numBands):
       self.lastBeatTimes[b] = lastBeatStartTime
+
+    self.wsave = fftpack_lite.rffti(frameSize)
 
 
   def __getitem__(self, attr):
@@ -190,8 +204,27 @@ cdef class FindBeats(object):
     #results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
 
 
-  cdef _calcFFT(self, short [:] data):
-    cdef float complex [:] fftOut = np.fft.rfft(data).astype(np.complex64)
+  cdef inline _calcFFT(self, short [:] data):
+    # exposed numpy calls
+    #cdef float complex [:] fftOut = np.fft.rfft(data).astype(np.complex64)
+    
+    # more internal numpy calls
+    cdef double [:] wsave = self.d.wsave
+    cdef complex [:] fftOut = fftpack_lite.rfftf(data, wsave)
+    
+    # c calls causes hang
+#    cdef int n = data.shape[0]
+#    cdef np.ndarray[np.float32_t, ndim=1, mode="c"] wsave = np.zeros(2*n+15, np.float32)
+#    cdef np.ndarray[np.float32_t, ndim=1, mode="c"] fftOut = np.array(data, np.float32)
+#    rffti(n, &wsave[0])
+#    print 'wsave:', wsave
+#    rfftf(n, &fftOut[0], &wsave[0])
+#    print 'fftOut:', fftOut
+#    print "rfftf done"
+#    
+#    sys.stdout.flush()
+
+    
     cdef float [:] fftData = self.d.fftData
     
     cdef int32 i
