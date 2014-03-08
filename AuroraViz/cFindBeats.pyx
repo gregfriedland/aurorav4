@@ -4,8 +4,11 @@
 #cython: cdivision=True
 #cython: overflowcheck=False
 #cython: always_allow_keywords=False
-####cython: profile=True
+###cython: profile=True
 
+
+TIMING = True
+DEF FFT_TYPE = "numpy"
 
 import numpy as np
 cimport numpy as np
@@ -15,22 +18,18 @@ from time import time
 import sys
 
 ctypedef np.int32_t int32
-
 from libc.math cimport log10, log2, sqrt
-from libc.stdlib cimport malloc, free
-from cpython.array cimport array, clone
-
-#from numpy.fft.fftpack_lite import rfftf, rffti
 
 
-# This calls C directly
-cdef extern from "cfftpack.h":
-  ctypedef double Treal
-  void rfftf(int N, Treal data[], const Treal wrk[])
-  void rffti(int N, Treal wrk[])
+IF FFT_TYPE == "double":
+  # Call cfftpack directly
+  from libc.stdlib cimport malloc, free
 
-
-TIMING = True
+  cdef extern from "cfftpack.h":
+    ctypedef double Treal
+  
+    void rfftf(int N, Treal data[], const Treal wrk[])
+    void rffti(int N, Treal wrk[])
 
 
 class Timer:
@@ -65,12 +64,9 @@ cdef class FindBeatData:
   cdef float [:,:] meanEs
   cdef float [:] fftData, energies, newMeanEs, fluxEs, lastStdFluxEs, stdFluxEs
   cdef float [:] fluxCutoffEs, movVar, movMean, lastBeatTimes
-  cdef double *fftpack_wsave
-  cdef complex *fftpack_ret
-  #cdef double [:] fftpack_wsave
-  #cdef complex [:] fftpack_ret
-  #cdef np.ndarray[np.double_t, ndim=1, mode = 'c'] fftpack_wsave
-  #def np.ndarray[np.complex128_t, ndim=1, mode = 'c'] fftpack_ret
+  IF FFT_TYPE == "double":
+    cdef double *fftpack_wsave
+    cdef complex *fftpack_ret
   
 
   def __init__(self, frameSize, numBands, onsetHistSize, meanHistSize,
@@ -104,42 +100,22 @@ cdef class FindBeatData:
     for b in range(numBands):
       self.lastBeatTimes[b] = lastBeatStartTime
 
-    # FFT
-    n = frameSize
-
     # allocate memory with malloc
-    self.fftpack_wsave = <double *>malloc((2*n+15) * sizeof(double))
-    self.fftpack_ret = <complex *>malloc(n * sizeof(complex))
-    if not self.fftpack_ret or not self.fftpack_wsave:
-      raise MemoryError()
+    IF FFT_TYPE == "double":
+      self.fftpack_wsave = <double *>malloc((2*frameSize+15) * sizeof(double))
+      self.fftpack_ret = <complex *>malloc(frameSize * sizeof(complex))
+      if not self.fftpack_ret or not self.fftpack_wsave:
+        raise MemoryError()
     
-    # allocate memory with malloc memoryviews
-#    cdef double *fftpack_wsave = <double *>malloc((2*n+15) * sizeof(double))
-#    cdef complex *fftpack_ret = <complex *>malloc(n * sizeof(complex))
-#    if fftpack_ret or fftpack_wsave:
-#      raise MemoryError()
-#    self.fftpack_wsave = <double[:(2*n+15)]> fftpack_wsave
-#    self.fftpack_ret = <complex[:n]> fftpack_ret
+      # init FFTPACK wsave array
+      rffti(frameSize, self.fftpack_wsave)
+      
+      
 
-     ### allocate with cpython array/clone
-#    self.fftpack_wsave = clone(array('d'), 2*n+15, False)
-#    self.fftpack_ret = clone(array('D'), n, False)
-
-    ### allocate with numpy
-    #self.fftpack_wsave = np.ascontiguousarray(np.zeros(2*n+15,np.double), np.double)
-    #self.fftpack_ret = np.ascontiguousarray(np.zeros(n,np.complex), np.complex)
-
-    # init FFTPACK wsave array
-    rffti(frameSize, self.fftpack_wsave)
-
-    cdef np.ndarray[np.double_t, ndim=1] tmp1 = np.zeros(2*n+15, np.double)
-    for i in range(2*n+15): tmp1[i] = self.fftpack_wsave[i]
-    print 'wsave:', tmp1
-
-
-  def __dealloc__(self):
-    free(self.fftpack_wsave)
-    free(self.fftpack_ret)
+  IF FFT_TYPE == "double":
+    def __dealloc__(self):
+      free(self.fftpack_wsave)
+      free(self.fftpack_ret)
   
 
 
@@ -193,7 +169,6 @@ cdef class FindBeats(object):
     self._getFreqs()
   
   
-  
   def _loadBandMap(self):
     nf = self.params.frameSize/2+1
     ncb = self.params.numCalcBands
@@ -236,7 +211,6 @@ cdef class FindBeats(object):
       freqs[b] = np.median(fftFreqs[finds])
       
     self.d.freqs = freqs
-    #print "_getFreqs:", freqs
     
 
   def findBeats(self, short [:] data):
@@ -250,17 +224,7 @@ cdef class FindBeats(object):
       self._groupResults()
     with Timer("Beats"):
       self._findGroupBeats()
-      
-      
-    #self._findBeats(self.groupD["onset"], self.groupD.lastBeatTimes,
-    #              self.groupD.beats)
-
-    #self._findBeats(self.d["onset"], self.d.lastBeatTimes, self.d.beats)
-    #print "beats2", self.d.beats[:10]
-    #print "beats3", self.groupD.beats[:10]
-    #print
-    #sys.exit()
-    
+          
     return self.groupD, self.d
   
   
@@ -281,45 +245,26 @@ cdef class FindBeats(object):
 
   cdef inline _calcFFT(self, short [:] data):
     cdef int i
-    # exposed numpy calls
-    #cdef float complex [:] fftOut = np.fft.rfft(data).astype(np.complex64)
     
-    # more internal numpy calls
-#    cdef double [:] wsave = self.d.wsave
-#    cdef complex [:] fftOut = rfftf(data, wsave)
-#    
-    ## with c lib
+    IF FFT_TYPE == "numpy":
+      cdef complex [:] fftOut
 
-    cdef int n = data.shape[0]
-    cdef np.ndarray[np.double_t, ndim=1] tmp1 = np.zeros(2*n+15, np.double)
-    cdef np.ndarray[np.complex128_t, ndim=1] tmp2 = np.zeros(n, np.complex128)
-
-    # copy input data into tmp array
-    cdef double *rptr = <double *>self.d.fftpack_ret
-    for i in range(n):
-      rptr[i+1] = data[i]
-    for i in range(n): tmp1[i] = rptr[i]
-    print 'rptr:', tmp1[:n]
-
+      # exposed numpy calls
+      with Timer("FFT Inner"):
+        fftOut = np.fft.rfft(data)
     
-    rfftf(n, rptr+1, self.d.fftpack_wsave)
-    rptr[0] = rptr[1]
-    rptr[1] = 0.0
-    for i in range(n): tmp1[i] = rptr[i]
-    print 'rtpr2:', tmp1[:n]
-
-    cdef complex *fftOut = <complex *> rptr
-    for i in range(n): tmp2[i] = fftOut[i]
-    print 'rtpr2:', tmp2
-    print "rfftf done"
-    sys.stdout.flush()
-
+    IF FFT_TYPE == "double":
+      with Timer("FFTinner"):
+        rfftf(n, rptr+1, self.d.fftpack_wsave)
+      rptr[0] = rptr[1]
+      rptr[1] = 0.0
+      cdef complex *fftOut = <complex *> rptr
     
-    cdef float [:] fftData = self.d.fftData
     cdef int32 fs2 = self.params.frameSize ** 2
     cdef float complex cVal
+    cdef float [:] fftData = self.d.fftData
     for i in range(fftData.shape[0]):
-      cVal = <float complex> fftOut[i]
+      cVal = <float complex>fftOut[i]
       fftData[i] = (cVal.real**2 + cVal.imag**2) / fs2
 
 
@@ -469,7 +414,6 @@ cdef class FindBeats(object):
         numOnsetsCalc += 1
 
     # group onsets
-    #cdef unsigned char [:] groupOnsets = np.zeros(ngb, np.uint8)
     cdef unsigned char [:] groupOnsets = self.groupD.newOnsets
     cdef int32 [:] numGroupOnsets = np.zeros(ngb, np.int32)
     cdef int minOnsetsGroup = self.params.minOnsetsGroup
@@ -499,19 +443,4 @@ cdef class FindBeats(object):
           groupFreqs[gb] = freqs[cb+bandsPerGroup/2]
           break
       
-      #cbs = np.where(groupBandMap == gb)[0]
-      #print cbs, bandsPerGroup, cbs[len(cbs)/2]
-      #groupFreqs[gb] = freqs[cbs[len(cbs)/2]]
-          #for i in range(len(cbs)):
-      #  if i == bandsPerGroup/2:
-      #    print i, cbs[i]
-      #    groupFreqs[gb] = freqs[cbs[i]]
-      #    break
-    #print np.array(groupFreqs)
-    
-    #self.groupD.onsets[self.groupD.onsetsIndex,:] = groupOnsets
-
-    #print "groupOnsets pre", np.array(groupOnsets)
-    #print "groupOnsets post", np.array(self.groupD.onsets[self.groupD.onsetsIndex,:])
-
 
