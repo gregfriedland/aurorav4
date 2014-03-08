@@ -11,9 +11,9 @@ Algorithmically based on Fortran-77 FFTPACK by Paul N. Swarztrauber (Version 4, 
 #define DOUBLE
 
 #ifdef DOUBLE
-#define Treal double
+  #define Treal double
 #else
-#define Treal float
+  #define Treal float
 #endif
 
 

@@ -12,13 +12,11 @@ extern "C" {
 #define DOUBLE
   
 #ifdef DOUBLE
-#define Treal double
+  #define Treal double
 #else
-#define Treal float
+  #define Treal float
 #endif
 
-  extern Treal *fftwsave_new(int n);
-  extern void fftwsave_free(Treal *fftwsave);
     
   extern void cfftf(int N, Treal data[], const Treal wrk[]);
   extern void cfftb(int N, Treal data[], const Treal wrk[]);
