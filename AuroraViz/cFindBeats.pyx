@@ -8,7 +8,7 @@
 
 
 TIMING = True
-DEF FFT_TYPE = "double" #"numpy_inner" #"numpy", "double"
+DEF FFT_TYPE = "float" #"numpy_inner" #"numpy", "double"
 
 import numpy as np
 cimport numpy as np
@@ -27,6 +27,13 @@ IF FFT_TYPE == "double":
   # Call cfftpack directly
   cdef extern from "cfftpack.h":
     ctypedef double Treal
+  
+    void rfftf(int N, Treal data[], const Treal wrk[])
+    void rffti(int N, Treal wrk[])
+ELIF FFT_TYPE == "float":
+  # Call cfftpack directly
+  cdef extern from "cfftpack.h":
+    ctypedef float Treal
   
     void rfftf(int N, Treal data[], const Treal wrk[])
     void rffti(int N, Treal wrk[])
@@ -68,6 +75,9 @@ cdef class FindBeatData:
   IF FFT_TYPE == "double":
     cdef double *fftpack_wsave
     cdef complex *fftpack_ret
+  ELIF FFT_TYPE == "float":
+    cdef float *fftpack_wsave
+    cdef float complex *fftpack_ret
   #ELIF FFT_TYPE == "numpy_inner":
     #cdef float *dataIn
     #cdef float [:] dataIn
@@ -110,6 +120,11 @@ cdef class FindBeatData:
       self.fftpack_ret = <complex *>malloc(frameSize * sizeof(complex))
       if not self.fftpack_ret or not self.fftpack_wsave:
         raise MemoryError()
+    ELIF FFT_TYPE == "float":
+      self.fftpack_wsave = <float *>malloc((2*frameSize+15) * sizeof(float))
+      self.fftpack_ret = <float complex *>malloc(frameSize * sizeof(float complex))
+      if not self.fftpack_ret or not self.fftpack_wsave:
+        raise MemoryError()
     
       # init FFTPACK wsave array
       rffti(frameSize, self.fftpack_wsave)
@@ -120,7 +135,7 @@ cdef class FindBeatData:
       #self.dataIn = np.zeros(frameSize, dtype=np.float32)
       
 
-  IF FFT_TYPE == "double":
+  IF FFT_TYPE == "double" or FFT_TYPE == "float":
     def __dealloc__(self):
       free(self.fftpack_wsave)
       free(self.fftpack_ret)
@@ -272,13 +287,20 @@ cdef class FindBeats(object):
       #fftOut =  np_fftpack._raw_fft(dataIn, n, -1, np_fftpack.fftpack.rffti, np_fftpack.fftpack.rfftf, np_fftpack._real_fft_cache)
       fftOut =  np_fftpack._raw_fft(dataIn, n, -1, np_fftpack.fftpack.rffti, np_fftpack.fftpack.rfftf, np_fftpack._real_fft_cache)
         
-    IF FFT_TYPE == "double":
+    ELIF FFT_TYPE == "double":
       cdef double *rptr = <double *>self.d.fftpack_ret
       with Timer("FFTinner"):
         rfftf(n, rptr+1, self.d.fftpack_wsave)
       rptr[0] = rptr[1]
       rptr[1] = 0.0
       cdef complex *fftOut = <complex *> rptr
+    ELIF FFT_TYPE == "float":
+      cdef float *rptr = <float *>self.d.fftpack_ret
+      with Timer("FFTinner"):
+        rfftf(n, rptr+1, self.d.fftpack_wsave)
+      rptr[0] = rptr[1]
+      rptr[1] = 0.0
+      cdef float complex *fftOut = <float complex *> rptr
     
     cdef int32 fs2 = self.params.frameSize ** 2
     cdef float complex cVal

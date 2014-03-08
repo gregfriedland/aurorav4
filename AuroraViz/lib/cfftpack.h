@@ -9,7 +9,7 @@
 extern "C" {
 #endif
   
-#define DOUBLE
+//#define DOUBLE
   
 #ifdef DOUBLE
   #define Treal double

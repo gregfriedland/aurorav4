@@ -8,7 +8,7 @@ Algorithmically based on Fortran-77 FFTPACK by Paul N. Swarztrauber (Version 4, 
 
 #include <math.h>
 #include <stdio.h>
-#define DOUBLE
+//#define DOUBLE
 
 #ifdef DOUBLE
   #define Treal double

@@ -16,8 +16,8 @@ print "LIB PATH:", libPath
 os.environ['LD_LIBRARY_PATH'] = libPath
 os.environ['CFLAGS'] = '-I' + libPath
 
-import pyximport
-pyximport.install()
+#import pyximport
+#pyximport.install()
 from AuroraViz.cFindBeats import FindBeats as cFindBeats
 from AuroraViz.cFindBeats import Timer
 
