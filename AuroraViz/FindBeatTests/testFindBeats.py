@@ -11,7 +11,7 @@ from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
 import os
 
-#os.environ['CFLAGS'] = '-DNPY_NO_DEPRECATED_API=7'
+os.environ['CFLAGS'] = '-I/Users/gfriedland/Docs/src/gdf-bitbucket/xplatform/AuroraV4/AuroraViz/lib'
 import pyximport
 pyximport.install()
 from AuroraViz.cFindBeats import FindBeats as cFindBeats

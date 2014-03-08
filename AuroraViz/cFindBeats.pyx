@@ -6,7 +6,6 @@
 #cython: always_allow_keywords=False
 ####cython: profile=True
 
-#DEF NPY_NO_DEPRECATED_API = 0x00000007
 
 import numpy as np
 cimport numpy as np
@@ -18,15 +17,18 @@ import sys
 ctypedef np.int32_t int32
 
 from libc.math cimport log10, log2, sqrt
+from libc.stdlib cimport malloc, free
+from cpython.array cimport array, clone
 
-from numpy.fft.fftpack_lite import rfftf, rffti
+#from numpy.fft.fftpack_lite import rfftf, rffti
 
 
-# This tries to call C directly but causes a lockup
-#cdef extern from "./lib/cfftpack.h":
-#  ctypedef float Treal
-#  void rfftf(int N, Treal data[], const Treal wrk[])
-#  void rffti(int N, Treal wrk[])
+# This calls C directly
+cdef extern from "cfftpack.h":
+  ctypedef double Treal
+  void rfftf(int N, Treal data[], const Treal wrk[])
+  void rffti(int N, Treal wrk[])
+
 
 TIMING = True
 
@@ -55,7 +57,7 @@ class Timer:
 
 
 
-cdef class FindBeatData(object):
+cdef class FindBeatData:
   cdef int32 meanEsIndex, onsetsIndex
   cdef unsigned char [:,:] onsets
   cdef unsigned char [:] hasRecentOnsets, beats, newOnsets
@@ -63,7 +65,12 @@ cdef class FindBeatData(object):
   cdef float [:,:] meanEs
   cdef float [:] fftData, energies, newMeanEs, fluxEs, lastStdFluxEs, stdFluxEs
   cdef float [:] fluxCutoffEs, movVar, movMean, lastBeatTimes
-  cdef double [:] wsave
+  cdef double *fftpack_wsave
+  cdef complex *fftpack_ret
+  #cdef double [:] fftpack_wsave
+  #cdef complex [:] fftpack_ret
+  #cdef np.ndarray[np.double_t, ndim=1, mode = 'c'] fftpack_wsave
+  #def np.ndarray[np.complex128_t, ndim=1, mode = 'c'] fftpack_ret
   
 
   def __init__(self, frameSize, numBands, onsetHistSize, meanHistSize,
@@ -97,8 +104,43 @@ cdef class FindBeatData(object):
     for b in range(numBands):
       self.lastBeatTimes[b] = lastBeatStartTime
 
-    self.wsave = rffti(frameSize)
+    # FFT
+    n = frameSize
 
+    # allocate memory with malloc
+    self.fftpack_wsave = <double *>malloc((2*n+15) * sizeof(double))
+    self.fftpack_ret = <complex *>malloc(n * sizeof(complex))
+    if not self.fftpack_ret or not self.fftpack_wsave:
+      raise MemoryError()
+    
+    # allocate memory with malloc memoryviews
+#    cdef double *fftpack_wsave = <double *>malloc((2*n+15) * sizeof(double))
+#    cdef complex *fftpack_ret = <complex *>malloc(n * sizeof(complex))
+#    if fftpack_ret or fftpack_wsave:
+#      raise MemoryError()
+#    self.fftpack_wsave = <double[:(2*n+15)]> fftpack_wsave
+#    self.fftpack_ret = <complex[:n]> fftpack_ret
+
+     ### allocate with cpython array/clone
+#    self.fftpack_wsave = clone(array('d'), 2*n+15, False)
+#    self.fftpack_ret = clone(array('D'), n, False)
+
+    ### allocate with numpy
+    #self.fftpack_wsave = np.ascontiguousarray(np.zeros(2*n+15,np.double), np.double)
+    #self.fftpack_ret = np.ascontiguousarray(np.zeros(n,np.complex), np.complex)
+
+    # init FFTPACK wsave array
+    rffti(frameSize, self.fftpack_wsave)
+
+    cdef np.ndarray[np.double_t, ndim=1] tmp1 = np.zeros(2*n+15, np.double)
+    for i in range(2*n+15): tmp1[i] = self.fftpack_wsave[i]
+    print 'wsave:', tmp1
+
+
+  def __dealloc__(self):
+    free(self.fftpack_wsave)
+    free(self.fftpack_ret)
+  
 
 
   def __getitem__(self, attr):
@@ -238,33 +280,46 @@ cdef class FindBeats(object):
 
 
   cdef inline _calcFFT(self, short [:] data):
+    cdef int i
     # exposed numpy calls
     #cdef float complex [:] fftOut = np.fft.rfft(data).astype(np.complex64)
     
     # more internal numpy calls
-    cdef double [:] wsave = self.d.wsave
-    cdef complex [:] fftOut = rfftf(data, wsave)
-    
-    # c calls causes hang
-#    cdef int n = data.shape[0]
-#    cdef np.ndarray[np.float32_t, ndim=1, mode="c"] wsave = np.zeros(2*n+15, np.float32)
-#    cdef np.ndarray[np.float32_t, ndim=1, mode="c"] fftOut = np.array(data, np.float32)
-#    rffti(n, &wsave[0])
-#    print 'wsave:', wsave
-#    rfftf(n, &fftOut[0], &wsave[0])
-#    print 'fftOut:', fftOut
-#    print "rfftf done"
+#    cdef double [:] wsave = self.d.wsave
+#    cdef complex [:] fftOut = rfftf(data, wsave)
 #    
-#    sys.stdout.flush()
+    ## with c lib
+
+    cdef int n = data.shape[0]
+    cdef np.ndarray[np.double_t, ndim=1] tmp1 = np.zeros(2*n+15, np.double)
+    cdef np.ndarray[np.complex128_t, ndim=1] tmp2 = np.zeros(n, np.complex128)
+
+    # copy input data into tmp array
+    cdef double *rptr = <double *>self.d.fftpack_ret
+    for i in range(n):
+      rptr[i+1] = data[i]
+    for i in range(n): tmp1[i] = rptr[i]
+    print 'rptr:', tmp1[:n]
+
+    
+    rfftf(n, rptr+1, self.d.fftpack_wsave)
+    rptr[0] = rptr[1]
+    rptr[1] = 0.0
+    for i in range(n): tmp1[i] = rptr[i]
+    print 'rtpr2:', tmp1[:n]
+
+    cdef complex *fftOut = <complex *> rptr
+    for i in range(n): tmp2[i] = fftOut[i]
+    print 'rtpr2:', tmp2
+    print "rfftf done"
+    sys.stdout.flush()
 
     
     cdef float [:] fftData = self.d.fftData
-    
-    cdef int32 i
     cdef int32 fs2 = self.params.frameSize ** 2
     cdef float complex cVal
     for i in range(fftData.shape[0]):
-      cVal = fftOut[i]
+      cVal = <float complex> fftOut[i]
       fftData[i] = (cVal.real**2 + cVal.imag**2) / fs2
 
 
