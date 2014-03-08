@@ -6,18 +6,20 @@
 #cython: always_allow_keywords=False
 ####cython: profile=True
 
+#DEF NPY_NO_DEPRECATED_API = 0x00000007
+
 import numpy as np
 cimport numpy as np
 cimport cython
 import scipy
-import time
+from time import time
 import sys
 
 ctypedef np.int32_t int32
 
 from libc.math cimport log10, log2, sqrt
 
-from numpy.fft import fftpack_lite
+from numpy.fft.fftpack_lite import rfftf, rffti
 
 
 # This tries to call C directly but causes a lockup
@@ -26,13 +28,37 @@ from numpy.fft import fftpack_lite
 #  void rfftf(int N, Treal data[], const Treal wrk[])
 #  void rffti(int N, Treal wrk[])
 
+TIMING = True
+
+
+class Timer:
+  Timings = {}
+  def __init__(self, name, iters=100):
+    if name not in Timer.Timings:
+      Timer.Timings[name] = [0,0]
+    self.name = name
+    self.iters = iters
+
+  def __enter__(self):
+    if TIMING:
+      self.wall = time()
+  
+  def __exit__(self, *args):
+    if TIMING:
+      Timer.Timings[self.name][0] += 1
+      Timer.Timings[self.name][1] += time() - self.wall
+
+      if Timer.Timings[self.name][0] % self.iters == 0:
+        print "%10s: %4.1fms" % (self.name, 1000*Timer.Timings[self.name][1]/Timer.Timings[self.name][0])
+        Timer.Timings[self.name] = [0,0]
+
 
 
 
 cdef class FindBeatData(object):
   cdef int32 meanEsIndex, onsetsIndex
   cdef unsigned char [:,:] onsets
-  cdef unsigned char [:] hasRecentOnsets, beats#, newOnsets
+  cdef unsigned char [:] hasRecentOnsets, beats, newOnsets
   cdef int32 [:] freqs, bandCounts, bandMap
   cdef float [:,:] meanEs
   cdef float [:] fftData, energies, newMeanEs, fluxEs, lastStdFluxEs, stdFluxEs
@@ -49,7 +75,7 @@ cdef class FindBeatData(object):
     self.newMeanEs = np.zeros(numBands,np.float32)
 
     self.onsets, self.onsetsIndex = np.zeros((onsetHistSize, numBands), np.uint8), 0
-    #self.newOnsets = np.zeros(numBands, np.uint8)
+    self.newOnsets = np.zeros(numBands, np.uint8)
 
     self.fluxEs = np.zeros(numBands,np.float32)
     self.lastStdFluxEs = np.zeros(numBands,np.float32)
@@ -71,7 +97,8 @@ cdef class FindBeatData(object):
     for b in range(numBands):
       self.lastBeatTimes[b] = lastBeatStartTime
 
-    self.wsave = fftpack_lite.rffti(frameSize)
+    self.wsave = rffti(frameSize)
+
 
 
   def __getitem__(self, attr):
@@ -82,7 +109,7 @@ cdef class FindBeatData(object):
     elif attr == "meanE":
       return np.array(self.newMeanEs)
     elif attr == "onset":
-      return np.array(self.onsets[self.onsetsIndex,:])
+      return self.newOnsets
     elif attr in ["derivE", "fluxE"]:
       return np.array(self.fluxEs)
     elif attr in ["stdDerivE", "stdFluxE"]:
@@ -94,7 +121,7 @@ cdef class FindBeatData(object):
     elif attr in ["bandMap"]:
       return np.array(self.bandMap)
     elif attr in ["beat"]:
-      return np.array(self.beats)
+      return self.beats
     elif attr in ["lastBeatTime"]:
       return np.array(self.lastBeatTimes)
     else:
@@ -108,7 +135,7 @@ cdef class FindBeats(object):
   cdef params
   
   def __init__(self, params):
-    self.startTime = time.time()
+    self.startTime = time()
     self.params = params
 
     self.d = FindBeatData(self.params.frameSize, self.params.numCalcBands,
@@ -171,12 +198,18 @@ cdef class FindBeats(object):
     
 
   def findBeats(self, short [:] data):
-    self._calcFFT(data)
-    self._getEnergies()
-    self._findOnsets()
-    self._groupResults()
-
-    self._findGroupBeats()
+    with Timer("FFT"):
+      self._calcFFT(data)
+    with Timer("Energies"):
+      self._getEnergies()
+    with Timer("Onsets"):
+      self._findOnsets()
+    with Timer("Group"):
+      self._groupResults()
+    with Timer("Beats"):
+      self._findGroupBeats()
+      
+      
     #self._findBeats(self.groupD["onset"], self.groupD.lastBeatTimes,
     #              self.groupD.beats)
 
@@ -190,7 +223,7 @@ cdef class FindBeats(object):
   
   
   cdef _findGroupBeats(self):
-    self._findBeats(self.groupD["onset"], self.groupD.lastBeatTimes,
+    self._findBeats(self.groupD.newOnsets, self.groupD.lastBeatTimes,
                     self.groupD.beats)
 
 #    currTime = time.time()
@@ -200,7 +233,7 @@ cdef class FindBeats(object):
       self.d.beats = np.repeat(self.groupD.beats,
                        self.params.numCalcBands/self.params.numGroupBands)
     else:
-      self._findBeats(self.d["onset"], self.d.lastBeatTimes, self.d.beats)
+      self._findBeats(self.d.newOnsets, self.d.lastBeatTimes, self.d.beats)
     #results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
 
 
@@ -210,7 +243,7 @@ cdef class FindBeats(object):
     
     # more internal numpy calls
     cdef double [:] wsave = self.d.wsave
-    cdef complex [:] fftOut = fftpack_lite.rfftf(data, wsave)
+    cdef complex [:] fftOut = rfftf(data, wsave)
     
     # c calls causes hang
 #    cdef int n = data.shape[0]
@@ -302,13 +335,15 @@ cdef class FindBeats(object):
     cdef float [:] lastStdFluxEs = self.d.lastStdFluxEs
     cdef float [:] fluxCutoffEs = self.d.fluxCutoffEs
     cdef float sensitivity = self.params.sensitivity
+    cdef unsigned char [:] newOnsets = self.d.newOnsets
     self.d.onsetsIndex = (self.d.onsetsIndex + 1) % self.d.onsets.shape[0]
     for b in range(ncb):
       # keep track of the last stdFluxEs
       lastStdFluxEs[b] = stdFluxEs[b]
 
       fluxCutoffEs[b] = sensitivity * stdFluxEs[b]
-      onsets[self.d.onsetsIndex,b] = fluxEs[b] > fluxCutoffEs[b]
+      newOnsets[b] = fluxEs[b] > fluxCutoffEs[b]
+      onsets[self.d.onsetsIndex,b] = newOnsets[b]
 
     # now update the moving stdFluxEs with the new fluxEs
     cdef float a = 1-self.params.stdAlpha
@@ -325,7 +360,9 @@ cdef class FindBeats(object):
 
   cdef _findBeats(self, unsigned char [:] onsets, float [:] lastBeatTimes,
                  unsigned char [:] beats):
-    cdef float currTime = time.time() - self.startTime, timeDiff # FIX
+    cdef float currTime = time()
+    currTime = currTime - self.startTime
+    cdef float timeDiff
     cdef int32 holding, waiting, enoughOnsets
     cdef float holdTime = self.params.beatHoldTime
     cdef float waitTime = self.params.beatWaitTime
@@ -370,7 +407,7 @@ cdef class FindBeats(object):
     cdef int32 [:] groupBandMap = self.groupBandMap
 
     # count total onsets
-    cdef unsigned char [:] newOnsets = self.d["onset"]
+    cdef unsigned char [:] newOnsets = self.d.newOnsets
     cdef int32 numOnsetsCalc = 0
     for cb in range(ncb):
       if newOnsets[cb]:
@@ -378,7 +415,7 @@ cdef class FindBeats(object):
 
     # group onsets
     #cdef unsigned char [:] groupOnsets = np.zeros(ngb, np.uint8)
-    cdef unsigned char [:] groupOnsets = self.groupD.onsets[self.groupD.onsetsIndex,:]
+    cdef unsigned char [:] groupOnsets = self.groupD.newOnsets
     cdef int32 [:] numGroupOnsets = np.zeros(ngb, np.int32)
     cdef int minOnsetsGroup = self.params.minOnsetsGroup
 

@@ -9,11 +9,13 @@ if PLOT: import pygame
 from AuroraViz.AudioInput import AudioInput
 from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
+import os
 
-#if USE_CYTHON:
+#os.environ['CFLAGS'] = '-DNPY_NO_DEPRECATED_API=7'
 import pyximport
 pyximport.install()
 from AuroraViz.cFindBeats import FindBeats as cFindBeats
+from AuroraViz.cFindBeats import Timer
 #else:
 from AuroraViz.FindBeats import FindBeats
 
@@ -126,7 +128,8 @@ if __name__ == "__main__":
   pause = False
 
   while True:
-    data = audioInput.get()
+    with Timer("Audio"):
+      data = audioInput.get()
     #print "data", data.dtype, data[:10]
 
     beatResultsGroup, beatResultsAll = fb.findBeats(data)
@@ -172,7 +175,7 @@ if __name__ == "__main__":
       #print line
       
       #print "".join(numpy.where(beatResultsAll["onset"], "*", " "))
-      print "".join(numpy.where(beatResults["onset"], "*", " "))
+      print "".join(["*" if o else " " for o in beatResults["onset"]])
     else:
       # pause the plotting if any key is pressed
       events = pygame.event.get()
