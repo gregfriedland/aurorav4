@@ -11,13 +11,16 @@ from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
 import os
 
-os.environ['CFLAGS'] = '-I/Users/gfriedland/Docs/src/gdf-bitbucket/xplatform/AuroraV4/AuroraViz/lib'
-import pyximport
+#libPath = "%s/../lib" % (os.path.realpath(os.path.dirname(__file__)))
+#print "LIB PATH:", libPath
+#os.environ['LD_LIBRARY_PATH'] = "/home/ubuntu/aurorav4/AuroraViz/lib/"#libPath
+
 pyximport.install()
 from AuroraViz.cFindBeats import FindBeats as cFindBeats
 from AuroraViz.cFindBeats import Timer
-#else:
-from AuroraViz.FindBeats import FindBeats
+
+if CYTHON_COMPARE:
+  from AuroraViz.FindBeats import FindBeats
 
 
 # songs:
@@ -207,3 +210,4 @@ if __name__ == "__main__":
 
     lastBeatResults = beatResults
 
+  print "DONE"
