@@ -25,14 +25,14 @@ from libc.stdlib cimport malloc, free
 
 IF FFT_TYPE == "double":
   # Call cfftpack directly
-  cdef extern from "cfftpack.h":
+  cdef extern from "lib/cfftpack.h":
     ctypedef double Treal
   
     void rfftf(int N, Treal data[], const Treal wrk[])
     void rffti(int N, Treal wrk[])
 ELIF FFT_TYPE == "float":
   # Call cfftpack directly
-  cdef extern from "cfftpack.h":
+  cdef extern from "lib/cfftpack.h":
     ctypedef float Treal
   
     void rfftf(int N, Treal data[], const Treal wrk[])
@@ -136,6 +136,13 @@ cdef class FindBeatData:
 #      for i in range(2*frameSize*15):
 #        print self.fftpack_wsave[i],
 #      print
+
+  cpdef getOnsets(self):
+    return self.newOnsets
+
+  cpdef getBeats(self):
+    return self.beats
+
 
   IF FFT_TYPE == "double" or FFT_TYPE == "float":
     def __dealloc__(self):
