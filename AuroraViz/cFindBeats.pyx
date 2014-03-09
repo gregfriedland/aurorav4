@@ -254,6 +254,11 @@ cdef class FindBeats(object):
   
   
   cdef _findGroupBeats(self):
+    cdef int cb, gb
+    cdef int32 [:] groupBandMap = self.groupBandMap
+    cdef unsigned char [:] beats = self.d.beats
+    cdef unsigned char [:] groupBeats = self.groupD.beats
+
     self._findBeats(self.groupD.newOnsets, self.groupD.lastBeatTimes,
                     self.groupD.beats)
 
@@ -261,10 +266,11 @@ cdef class FindBeats(object):
 #    reducedResults["beatIntensity"] = ramp(currTime - self.lastBeatTimesGroup, self.params.beatHoldTime, 1.0)
 
     if self.params.numCalcBands != self.params.numGroupBands:
-      self.d.beats = np.repeat(self.groupD.beats,
-                       self.params.numCalcBands/self.params.numGroupBands)
-    else:
-      self._findBeats(self.d.newOnsets, self.d.lastBeatTimes, self.d.beats)
+      for cb in range(self.params.numCalcBands):
+        gb = groupBandMap[cb]
+        beats[cb] = groupBeats[gb]
+    #else:
+    #  self._findBeats(self.d.newOnsets, self.d.lastBeatTimes, self.d.beats)
     #results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
 
 

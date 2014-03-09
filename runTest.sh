@@ -1,7 +1,13 @@
 #!/bin/bash
 
-if [[ "$1" == "profile" ]]; then
-    LD_LIBRARY_PATH=$PWD/AuroraViz/lib python -m cProfile -o testFindBeats.prof AuroraViz/FindBeatTests/testFindBeats.py
+if [[ `uname` == "Darwin" ]]; then
+    export DYLD_LIBRARY_PATH=./AuroraViz/lib
 else
-    LD_LIBRARY_PATH=$PWD/AuroraViz/lib python AuroraViz/FindBeatTests/testFindBeats.py
+    export LD_LIBRARY_PATH=./AuroraViz/lib
+fi
+
+if [[ "$1" == "profile" ]]; then
+    python -m cProfile -o testFindBeats.prof AuroraViz/FindBeatTests/testFindBeats.py
+else
+    python AuroraViz/FindBeatTests/testFindBeats.py
 fi
