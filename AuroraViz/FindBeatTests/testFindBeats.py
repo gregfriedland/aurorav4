@@ -11,10 +11,12 @@ from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
 import os
 
-#libPath = "%s/../lib" % (os.path.realpath(os.path.dirname(__file__)))
-#print "LIB PATH:", libPath
-#os.environ['LD_LIBRARY_PATH'] = "/home/ubuntu/aurorav4/AuroraViz/lib/"#libPath
+libPath = "%s/../lib" % (os.path.realpath(os.path.dirname(__file__)))
+print "LIB PATH:", libPath
+os.environ['LD_LIBRARY_PATH'] = libPath
+os.environ['CFLAGS'] = '-I' + libPath
 
+import pyximport
 pyximport.install()
 from AuroraViz.cFindBeats import FindBeats as cFindBeats
 from AuroraViz.cFindBeats import Timer

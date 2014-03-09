@@ -8,7 +8,7 @@
 
 
 TIMING = True
-DEF FFT_TYPE = "numpy_inner" #"numpy", "double"
+DEF FFT_TYPE = "double" #"numpy_inner" #"numpy", "double"
 
 import numpy as np
 cimport numpy as np
@@ -156,11 +156,11 @@ cdef class FindBeatData:
       raise ValueError("Invalid attribute")
 
 
-class FindBeats(object):
-  #cdef FindBeatData d, groupD
-  #cdef double startTime
-  #cdef int32 [:] groupBandMap, numGroupOnsets
-  #cdef params
+cdef class FindBeats(object):
+  cdef FindBeatData d, groupD
+  cdef double startTime
+  cdef int32 [:] groupBandMap, numGroupOnsets
+  cdef params
   
   def __init__(self, params):
     self.startTime = time()
@@ -177,8 +177,7 @@ class FindBeats(object):
 
     self._loadBandMap()
     self._getFreqs()
-    self.dataIn = np.zeros(params.frameSize, dtype=np.float32)
-    
+  
   
   def _loadBandMap(self):
     nf = self.params.frameSize/2+1
@@ -239,7 +238,7 @@ class FindBeats(object):
     return self.groupD, self.d
   
   
-  def _findGroupBeats(self):
+  cdef _findGroupBeats(self):
     self._findBeats(self.groupD.newOnsets, self.groupD.lastBeatTimes,
                     self.groupD.beats)
 
@@ -254,7 +253,7 @@ class FindBeats(object):
     #results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
 
 
-  def _calcFFT(self, int16 [:] data):
+  cdef _calcFFT(self, int16 [:] data):
     cdef int i
     cdef int n = data.shape[0]
     
@@ -274,6 +273,7 @@ class FindBeats(object):
       fftOut =  np_fftpack._raw_fft(dataIn, n, -1, np_fftpack.fftpack.rffti, np_fftpack.fftpack.rfftf, np_fftpack._real_fft_cache)
         
     IF FFT_TYPE == "double":
+      cdef double *rptr = <double *>self.d.fftpack_ret
       with Timer("FFTinner"):
         rfftf(n, rptr+1, self.d.fftpack_wsave)
       rptr[0] = rptr[1]
@@ -288,7 +288,7 @@ class FindBeats(object):
       fftData[i] = (cVal.real**2 + cVal.imag**2) / fs2
 
 
-  def _getEnergies(self):
+  cdef _getEnergies(self):
     cdef float [:] fftData = self.d.fftData
     cdef float [:] energies = self.d.energies
     cdef int32 [:] bandMap = self.d.bandMap
@@ -310,7 +310,7 @@ class FindBeats(object):
         energies[b] = 0
 
     
-  def _findOnsets(self):
+  cdef _findOnsets(self):
     cdef int32 ncb = self.params.numCalcBands
     cdef int32 b, h
   
@@ -378,7 +378,7 @@ class FindBeats(object):
       stdFluxEs[b] = sqrt(movVar[b])
 
 
-  def _findBeats(self, unsigned char [:] onsets, float [:] lastBeatTimes,
+  cdef _findBeats(self, unsigned char [:] onsets, float [:] lastBeatTimes,
                  unsigned char [:] beats):
     cdef float currTime = time()
     currTime = currTime - self.startTime
@@ -415,7 +415,7 @@ class FindBeats(object):
     #print
 
 
-  def _groupResults(self):
+  cdef _groupResults(self):
     cdef int32 ncb = self.params.numCalcBands
     cdef int32 ngb = self.params.numGroupBands
     if ncb == ngb: return self.d
