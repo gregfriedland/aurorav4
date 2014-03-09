@@ -120,6 +120,10 @@ cdef class FindBeatData:
       self.fftpack_ret = <complex *>malloc(frameSize * sizeof(complex))
       if not self.fftpack_ret or not self.fftpack_wsave:
         raise MemoryError()
+
+      # init FFTPACK wsave array
+      rffti(frameSize, self.fftpack_wsave)
+
     ELIF FFT_TYPE == "float":
       self.fftpack_wsave = <float *>malloc((2*frameSize+15) * sizeof(float))
       self.fftpack_ret = <float complex *>malloc(frameSize * sizeof(float complex))
@@ -128,20 +132,15 @@ cdef class FindBeatData:
     
       # init FFTPACK wsave array
       rffti(frameSize, self.fftpack_wsave)
-    #ELIF FFT_TYPE == "numpy_inner":
-      #self.dataIn = <float *>malloc(frameSize * sizeof(float))
-      #if not self.dataIn:
-      #  raise MemoryError()
-      #self.dataIn = np.zeros(frameSize, dtype=np.float32)
-      
+#      print "fftpack_wsave:",
+#      for i in range(2*frameSize*15):
+#        print self.fftpack_wsave[i],
+#      print
 
   IF FFT_TYPE == "double" or FFT_TYPE == "float":
     def __dealloc__(self):
       free(self.fftpack_wsave)
       free(self.fftpack_ret)
-##  ELIF FFT_TYPE == "numpy_inner":
-##    def __dealloc__(self):
-##      free(self.dataIn)
 
 
   def __getitem__(self, attr):
@@ -152,7 +151,7 @@ cdef class FindBeatData:
     elif attr == "meanE":
       return np.array(self.newMeanEs)
     elif attr == "onset":
-      return self.newOnsets
+      return np.array(self.newOnsets)
     elif attr in ["derivE", "fluxE"]:
       return np.array(self.fluxEs)
     elif attr in ["stdDerivE", "stdFluxE"]:
@@ -164,7 +163,7 @@ cdef class FindBeatData:
     elif attr in ["bandMap"]:
       return np.array(self.bandMap)
     elif attr in ["beat"]:
-      return self.beats
+      return np.array(self.beats)
     elif attr in ["lastBeatTime"]:
       return np.array(self.lastBeatTimes)
     else:
@@ -269,8 +268,8 @@ cdef class FindBeats(object):
       for cb in range(self.params.numCalcBands):
         gb = groupBandMap[cb]
         beats[cb] = groupBeats[gb]
-    #else:
-    #  self._findBeats(self.d.newOnsets, self.d.lastBeatTimes, self.d.beats)
+    else:
+      self._findBeats(self.d.newOnsets, self.d.lastBeatTimes, self.d.beats)
     #results["beatIntensity"] = ramp(currTime - self.lastBeatTimesCalc, self.params.beatHoldTime, 1.0)
 
 
@@ -295,6 +294,9 @@ cdef class FindBeats(object):
         
     ELIF FFT_TYPE == "double":
       cdef double *rptr = <double *>self.d.fftpack_ret
+      for i in range(n):
+        rptr[i+1] = data[i]
+
       with Timer("FFTinner"):
         rfftf(n, rptr+1, self.d.fftpack_wsave)
       rptr[0] = rptr[1]
@@ -302,6 +304,9 @@ cdef class FindBeats(object):
       cdef complex *fftOut = <complex *> rptr
     ELIF FFT_TYPE == "float":
       cdef float *rptr = <float *>self.d.fftpack_ret
+      for i in range(n):
+        rptr[i+1] = data[i]
+
       with Timer("FFTinner"):
         rfftf(n, rptr+1, self.d.fftpack_wsave)
       rptr[0] = rptr[1]
@@ -408,7 +413,7 @@ cdef class FindBeats(object):
 
   cdef _findBeats(self, unsigned char [:] onsets, float [:] lastBeatTimes,
                  unsigned char [:] beats):
-    cdef float currTime = time()
+    cdef double currTime = time()
     currTime = currTime - self.startTime
     cdef float timeDiff
     cdef int32 holding, waiting, enoughOnsets
@@ -426,10 +431,9 @@ cdef class FindBeats(object):
       timeDiff = currTime - lastBeatTimes[b]
       holding = timeDiff <= holdTime
       waiting = timeDiff > holdTime and timeDiff <= waitTime
-      #print "startTime=%.3f timediff=%.3f currtime=%.3f lastbeattime=%.3f" % (self.startTime, timeDiff, currTime, lastBeatTimes[b])
 
       enoughOnsets = <int>onsets[b] and <int>(numOnsets >= minOnsets)
-      #print enoughOnsets,
+      #print "startTime=%.3f timediff=%.3f currtime=%.3f lastbeattime=%.3f holding=%d waiting=%d enoughOnsets=%d" % (self.startTime, timeDiff, currTime, lastBeatTimes[b], holding, waiting, enoughOnsets)
       if holding:
         beats[b] = True
         #print "band %d is holding" % (b)
