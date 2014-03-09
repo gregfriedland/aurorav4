@@ -2,6 +2,7 @@ PLOT = False
 PLOT_GROUPS = True
 USE_CYTHON = True
 CYTHON_COMPARE = False
+USE_PYXIMPORT = True
 
 import sys, time, numpy
 if PLOT: import pygame
@@ -11,13 +12,10 @@ from AuroraViz.FindBeats import FindBeatParams
 from collections import OrderedDict
 import os
 
-libPath = "%s/../lib" % (os.path.realpath(os.path.dirname(__file__)))
-print "LIB PATH:", libPath
-os.environ['LD_LIBRARY_PATH'] = libPath
-os.environ['CFLAGS'] = '-I' + libPath
+if USE_PYXIMPORT:
+  import pyximport
+  pyximport.install()
 
-#import pyximport
-#pyximport.install()
 from AuroraViz.cFindBeats import FindBeats as cFindBeats
 from AuroraViz.cFindBeats import Timer
 
@@ -157,11 +155,11 @@ if __name__ == "__main__":
         print "#####", type
         for param in params:
           c, p = beatResults[param], beatResultsPy[param]
-          if c.dtype == numpy.bool: c = c.astype(numpy.uint8)
+          #if c.dtype == numpy.bool: c = c.astype(numpy.uint8)
           if p.dtype == numpy.bool: p = p.astype(numpy.uint8)
-          same = numpy.allclose(c,p)
-          print "param=%s same=%s numSame=%d maxDiff=%.4f" % \
-            (param, same, numpy.isclose(c,p).sum(),
+          same = numpy.allclose(c,p, rtol=1)
+          print "param=%s same=%s numSame=%d maxDiff=%.8f" % \
+            (param, same, numpy.isclose(c,p,rtol=1).sum(),
             numpy.absolute(c-p).max())
           if True or not same:
             print "cython: len=", len(c)
@@ -180,7 +178,7 @@ if __name__ == "__main__":
       #print line
       
       #print "".join(numpy.where(beatResultsAll["onset"], "*", " "))
-      print "".join(["*" if o else " " for o in beatResults["onset"]])
+      print "".join(["*" if o else " " for o in beatResults.getOnsets()])
     else:
       # pause the plotting if any key is pressed
       events = pygame.event.get()
