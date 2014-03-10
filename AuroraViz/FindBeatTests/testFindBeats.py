@@ -14,7 +14,7 @@ import os
 
 if USE_PYXIMPORT:
   import pyximport
-  pyximport.install()
+  pyximport.install(inplace=True)
 
 from AuroraViz.cFindBeats import FindBeats as cFindBeats
 from AuroraViz.cFindBeats import Timer

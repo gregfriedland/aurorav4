@@ -8,7 +8,7 @@
 
 
 TIMING = True
-DEF FFT_TYPE = "float" #"numpy_inner" #"numpy", "double"
+DEF FFT_TYPE = "double" #"numpy_inner" #"numpy", "double"
 
 import numpy as np
 cimport numpy as np
@@ -25,14 +25,14 @@ from libc.stdlib cimport malloc, free
 
 IF FFT_TYPE == "double":
   # Call cfftpack directly
-  cdef extern from "lib/cfftpack.h":
+  cdef extern from "AuroraViz/lib/cfftpack.h":
     ctypedef double Treal
   
     void rfftf(int N, Treal data[], const Treal wrk[])
     void rffti(int N, Treal wrk[])
 ELIF FFT_TYPE == "float":
   # Call cfftpack directly
-  cdef extern from "lib/cfftpack.h":
+  cdef extern from "AuroraViz/lib/cfftpack.h":
     ctypedef float Treal
   
     void rfftf(int N, Treal data[], const Treal wrk[])

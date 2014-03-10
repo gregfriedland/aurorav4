@@ -1,6 +1,12 @@
+from Cython.Distutils import build_ext
+
 def make_ext(modname, pyxfilename):
     from distutils.extension import Extension
-    return Extension("cFindBeats", ["lib/cfftpack.c", "cFindBeats.pyx"])
+    return Extension("cFindBeats",
+                     ["cFindBeats.pyx","lib/cfftpack.c"],
+                     include_dirs=["."]
+                     )
 
-def make_setup_args():
-    return dict(script_args=["--inplace"])
+# this causes .so file to not be build
+#def make_setup_args():
+#    return dict(script_args=["--inplace"])
