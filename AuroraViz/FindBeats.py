@@ -126,13 +126,12 @@ class FindBeatParams(object):
 
 
   def __eq__(self, other):
-      #print self.__dict__
-      #print other.__dict__
-      #print
-      return self.__dict__ == other.__dict__
+      if other is None: return False
+      else:
+        return self.__dict__ == other.__dict__
 
   def __ne__(self, other):
-      return self.__dict__ != other.__dict__
+      return not self.__eq__(other)
     
   
 class FindBeats(object):
