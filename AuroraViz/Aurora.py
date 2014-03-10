@@ -2,7 +2,7 @@
 # and sending them to the microcontroller
 
 import sys, time, random, numpy, os, ast, traceback
-from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT, ENABLE_AUDIO
+from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT, ENABLE_AUDIO, AURORA_SLEEP_DURATION
 from AuroraViz.Config import SETTINGS_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
@@ -214,7 +214,7 @@ if __name__ == "__main__":
     try:
         while True:
             auroraViz.loop()
-            time.sleep(0.0025)
+            time.sleep(AURORA_SLEEP_DURATION)
     except (KeyboardInterrupt, Exception):
         import traceback
         traceback.print_exc()

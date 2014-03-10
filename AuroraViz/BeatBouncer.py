@@ -84,8 +84,9 @@ class BeatBouncer(Drawer):
 
     beatResults, beatResultsAll = self.beatResults
     
+    intensities = beatResults.getBeatIntensity()
     for bouncer in self.bouncers:
-      bouncer.intensity = beatResults.getBeatIntensity()[bouncer.band]
+      bouncer.intensity = intensities[bouncer.band]
       bouncer.draw(self.rgbs)
     
     self.setColorsByRGB(self.rgbs)
