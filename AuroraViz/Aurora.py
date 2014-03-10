@@ -8,9 +8,13 @@ from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
 from AuroraViz.Comm import Comm
+from AuroraViz.Timer import Timer
 
-from AuroraViz.FindBeats import FindBeats, FindBeatParams
+from AuroraViz.FindBeats import FindBeatParams
 from AuroraViz.AudioInput import AudioInput
+import pyximport
+pyximport.install(inplace=True)
+import AuroraViz.cFindBeats as FindBeats
 
 
 class AuroraViz(object):
@@ -57,19 +61,21 @@ class AuroraViz(object):
                 self.findBeats = None
                 self.drawer.updateBeatResults(None)
             else:
-                if self.findBeats is None:
+                fbParamsChanged = fbParams != self.findBeatParams
+                if self.audioInput is None:
                     self.audioInput = AudioInput(frameSize=fbParams.frameSize, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
-                    self.findBeats = FindBeats(self.audioInput, fbParams)
-                    beatResultsGroup, beatResultsAll = self.findBeats.findBeats() # FIX A better way to get frequencies
-                    print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
-                elif fbParams != self.findBeatParams:
-                    print "FindBeatParams have changed; restarting"
-                    self.findBeats = FindBeats(self.audioInput, fbParams)
-                    beatResultsGroup, beatResultsAll = self.findBeats.findBeats()
+                    
+                if self.findBeats is None or fbParamsChanged:
+                    if fbParamsChanged: print "FindBeatParams have changed; restarting"
+                    self.findBeats = FindBeats.FindBeats(fbParams)
+                    beatResultsGroup, beatResultsAll = self.findBeats.findBeats(self.audioInput.get()) # FIX A better way to get frequencies
                     print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
                 
                 # getting the audio data, look for beats and pass it to the drawer
-                beatResults = self.findBeats.findBeats()
+                with Timer("Audio",250):
+                    data = self.audioInput.get()
+                with Timer("Beats",250):
+                    beatResults = self.findBeats.findBeats(data)
                 self.drawer.updateBeatResults(beatResults)
             self.findBeatParams = fbParams
                 
@@ -78,13 +84,15 @@ class AuroraViz(object):
         if newTime - self.lastUpdateTime > self.interval:
             self.lastUpdateTime = newTime
 
-            #with Timer("drawer.draw()", 50) as t:
-            self.drawer.draw()
+            with Timer("Draw",250):
+                self.drawer.draw()
             
             #with Timer("matrix.update()", 50) as t:
-            self.matrix.update()
+            with Timer("Matrix",250):
+                self.matrix.update()
         
-            auroraViz.comm.listen(self._processCmd)
+            with Timer("Comm",250):
+                auroraViz.comm.listen(self._processCmd)
             
             # output FPS every so often
             if DEBUG_LEVEL >= 0:

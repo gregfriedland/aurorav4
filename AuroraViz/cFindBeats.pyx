@@ -54,29 +54,6 @@ cdef inline float map_sin(float x):
 
 
 
-class Timer:
-  Timings = {}
-  def __init__(self, name, iters=100):
-    if name not in Timer.Timings:
-      Timer.Timings[name] = [0,0]
-    self.name = name
-    self.iters = iters
-
-  def __enter__(self):
-    if TIMING:
-      self.wall = time()
-  
-  def __exit__(self, *args):
-    if TIMING:
-      Timer.Timings[self.name][0] += 1
-      Timer.Timings[self.name][1] += time() - self.wall
-
-      if Timer.Timings[self.name][0] % self.iters == 0:
-        print "%10s: %4.1fms" % (self.name, 1000*Timer.Timings[self.name][1]/Timer.Timings[self.name][0])
-        Timer.Timings[self.name] = [0,0]
-
-
-
 cdef class FindBeatData:
   cdef double startTime
   cdef object params, type
@@ -166,9 +143,8 @@ cdef class FindBeatData:
 
 
   cpdef getBeatIntensity(self, type="triangle"):
-    currTime = self.getCurrentTime()
+    cdef float currTime = self.getCurrentTime()
     cdef int i, n=self.lastBeatTimes.shape[0]
-    cdef float [:] diffTimes = np.zeros(n, np.float32)
     cdef float [:] result = np.zeros(n, np.float32)
 
     cdef float (*map_func)(float)
