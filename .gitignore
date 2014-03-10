@@ -5,3 +5,11 @@ node_modules/zmq
 *.so
 *.o
 *.png
+AuroraViz/FindBeatTests/01 Una Pena_data
+*.aup
+AuroraViz/FindBeatTests/crying_data
+*.prof
+AuroraViz/cFindBeats.html
+AuroraViz/cFindBeats.pyxbldc
+AuroraViz/cFindBeats.c
+crying.mp3
