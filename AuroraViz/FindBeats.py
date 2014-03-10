@@ -111,7 +111,7 @@ class FindBeatParams(object):
     self.fftWindow = None
     self.logScale = True
     self.sensitivity = 3
-    self.onsetCheck = None
+    #self.onsetCheck = None
     self.energyScale = 7
     self.onsetWait = 0 # how many cycles to wait before the next onset is allowed
     

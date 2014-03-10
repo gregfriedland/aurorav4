@@ -19,7 +19,7 @@ import sys
 
 ctypedef np.int32_t int32
 ctypedef np.int16_t int16
-from libc.math cimport log10, log2, sqrt
+from libc.math cimport log10, log2, sqrt, sin
 from libc.stdlib cimport malloc, free
 
 
@@ -39,6 +39,20 @@ ELIF FFT_TYPE == "float":
     void rffti(int N, Treal wrk[])
 ELIF FFT_TYPE == "numpy_inner":
   import numpy.fft.fftpack as np_fftpack
+
+
+# map 0->maxx to 0->1->0
+cdef inline float map_triangle(float x):
+  if x <= 0.5:
+    return x * 2
+  else:
+    return (1.0 - x) * 2
+
+
+cdef inline float map_sin(float x):
+  return sin(x * 3.14159)
+
+
 
 class Timer:
   Timings = {}
@@ -63,8 +77,9 @@ class Timer:
 
 
 
-
 cdef class FindBeatData:
+  cdef double startTime
+  cdef object params, type
   cdef int32 meanEsIndex, onsetsIndex
   cdef unsigned char [:,:] onsets
   cdef unsigned char [:] hasRecentOnsets, beats, newOnsets
@@ -78,19 +93,27 @@ cdef class FindBeatData:
   ELIF FFT_TYPE == "float":
     cdef float *fftpack_wsave
     cdef float complex *fftpack_ret
-  #ELIF FFT_TYPE == "numpy_inner":
-    #cdef float *dataIn
-    #cdef float [:] dataIn
+  ELIF FFT_TYPE == "numpy_inner":
+    cdef float *dataIn
+    cdef float [:] dataIn
 
-  def __init__(self, frameSize, numBands, onsetHistSize, meanHistSize,
-               lastBeatStartTime):
-    self.fftData = np.zeros(frameSize/2+1, np.float32)
+
+  def __init__(self, params, type):
+    self.startTime = time()
+    self.params = params
+    self.type = type
+    if type == "group":
+      numBands = params.numGroupBands
+    else:
+      numBands = params.numCalcBands
+    
+    self.fftData = np.zeros(params.frameSize/2+1, np.float32)
     self.energies = np.zeros(numBands, np.float32)
 
-    self.meanEs, self.meanEsIndex = np.zeros((meanHistSize, numBands), np.float32), 0
+    self.meanEs, self.meanEsIndex = np.zeros((params.avgWindow, numBands), np.float32), 0
     self.newMeanEs = np.zeros(numBands,np.float32)
 
-    self.onsets, self.onsetsIndex = np.zeros((onsetHistSize, numBands), np.uint8), 0
+    self.onsets, self.onsetsIndex = np.zeros((params.onsetWait, numBands), np.uint8), 0
     self.newOnsets = np.zeros(numBands, np.uint8)
 
     self.fluxEs = np.zeros(numBands,np.float32)
@@ -112,36 +135,61 @@ cdef class FindBeatData:
     self.lastBeatTimes = np.zeros(numBands, np.float32)
     cdef int b
     for b in range(numBands):
-      self.lastBeatTimes[b] = lastBeatStartTime
+      self.lastBeatTimes[b] = -self.params.beatWaitTime*2
 
     # allocate memory with malloc
     IF FFT_TYPE == "double":
-      self.fftpack_wsave = <double *>malloc((2*frameSize+15) * sizeof(double))
-      self.fftpack_ret = <complex *>malloc(frameSize * sizeof(complex))
+      self.fftpack_wsave = <double *>malloc((2*params.frameSize+15) * sizeof(double))
+      self.fftpack_ret = <complex *>malloc(params.frameSize * sizeof(complex))
       if not self.fftpack_ret or not self.fftpack_wsave:
         raise MemoryError()
 
       # init FFTPACK wsave array
-      rffti(frameSize, self.fftpack_wsave)
+      rffti(params.frameSize, self.fftpack_wsave)
 
     ELIF FFT_TYPE == "float":
-      self.fftpack_wsave = <float *>malloc((2*frameSize+15) * sizeof(float))
-      self.fftpack_ret = <float complex *>malloc(frameSize * sizeof(float complex))
+      self.fftpack_wsave = <float *>malloc((2*params.frameSize+15) * sizeof(float))
+      self.fftpack_ret = <float complex *>malloc(params.frameSize * sizeof(float complex))
       if not self.fftpack_ret or not self.fftpack_wsave:
         raise MemoryError()
     
       # init FFTPACK wsave array
-      rffti(frameSize, self.fftpack_wsave)
-#      print "fftpack_wsave:",
-#      for i in range(2*frameSize*15):
-#        print self.fftpack_wsave[i],
-#      print
+      rffti(params.frameSize, self.fftpack_wsave)
+
 
   cpdef getOnsets(self):
     return self.newOnsets
 
+
   cpdef getBeats(self):
     return self.beats
+
+
+  cpdef getBeatIntensity(self, type="triangle"):
+    currTime = self.getCurrentTime()
+    cdef int i, n=self.lastBeatTimes.shape[0]
+    cdef float [:] diffTimes = np.zeros(n, np.float32)
+    cdef float [:] result = np.zeros(n, np.float32)
+
+    cdef float (*map_func)(float)
+    if type == "triangle":
+      map_func = map_triangle
+    else:
+      map_func = map_sin
+
+    cdef float maxx = self.params.beatHoldTime
+    for i in range(n):
+      result[i] = (currTime - self.lastBeatTimes[i]) / maxx
+      if result[i] > 1:
+        result[i] = 0
+      else:
+        result[i] = map_func(result[i])
+    
+    return result
+
+
+  cdef inline float getCurrentTime(self):
+    return time() - self.startTime
 
 
   IF FFT_TYPE == "double" or FFT_TYPE == "float":
@@ -177,20 +225,17 @@ cdef class FindBeatData:
       raise ValueError("Invalid attribute")
 
 
+
 cdef class FindBeats(object):
   cdef FindBeatData d, groupD
-  cdef double startTime
   cdef int32 [:] groupBandMap, numGroupOnsets
   cdef params
   
   def __init__(self, params):
-    self.startTime = time()
     self.params = params
 
-    self.d = FindBeatData(self.params.frameSize, self.params.numCalcBands,
-                      self.params.onsetWait, self.params.derivDist, -self.params.beatWaitTime*2)
-    self.groupD = FindBeatData(self.params.frameSize, self.params.numGroupBands,
-                        self.params.onsetWait, self.params.derivDist, -self.params.beatWaitTime*2)
+    self.d = FindBeatData(self.params, type="calc")
+    self.groupD = FindBeatData(self.params, type="group")
 
     self.groupBandMap = np.repeat(np.arange(params.numGroupBands,dtype=np.int32),
                                   params.numCalcBands/params.numGroupBands)
@@ -245,16 +290,16 @@ cdef class FindBeats(object):
     
 
   def findBeats(self, int16 [:] data):
-    with Timer("FFT"):
-      self._calcFFT(data)
-    with Timer("Energies"):
-      self._getEnergies()
-    with Timer("Onsets"):
-      self._findOnsets()
-    with Timer("Group"):
-      self._groupResults()
-    with Timer("Beats"):
-      self._findGroupBeats()
+    #with Timer("FFT"):
+    self._calcFFT(data)
+    #with Timer("Energies"):
+    self._getEnergies()
+    #with Timer("Onsets"):
+    self._findOnsets()
+    #with Timer("Group"):
+    self._groupResults()
+    #with Timer("Beats"):
+    self._findGroupBeats()
           
     return self.groupD, self.d
   
@@ -268,8 +313,6 @@ cdef class FindBeats(object):
     self._findBeats(self.groupD.newOnsets, self.groupD.lastBeatTimes,
                     self.groupD.beats)
 
-#    currTime = time.time()
-#    reducedResults["beatIntensity"] = ramp(currTime - self.lastBeatTimesGroup, self.params.beatHoldTime, 1.0)
 
     if self.params.numCalcBands != self.params.numGroupBands:
       for cb in range(self.params.numCalcBands):
@@ -292,7 +335,6 @@ cdef class FindBeats(object):
         fftOut = np.fft.rfft(data)
     ELIF FFT_TYPE == "numpy_inner":
       cdef complex [:] fftOut
-      #cdef float [:] dataIn = self.d.dataIn
       cdef np.ndarray[np.float32_t, ndim=1] dataIn = self.dataIn
       for i in range(n):
         dataIn[i] = data[i]
@@ -304,8 +346,8 @@ cdef class FindBeats(object):
       for i in range(n):
         rptr[i+1] = data[i]
 
-      with Timer("FFTinner"):
-        rfftf(n, rptr+1, self.d.fftpack_wsave)
+      #with Timer("FFTinner"):
+      rfftf(n, rptr+1, self.d.fftpack_wsave)
       rptr[0] = rptr[1]
       rptr[1] = 0.0
       cdef complex *fftOut = <complex *> rptr
@@ -421,7 +463,7 @@ cdef class FindBeats(object):
   cdef _findBeats(self, unsigned char [:] onsets, float [:] lastBeatTimes,
                  unsigned char [:] beats):
     cdef double currTime = time()
-    currTime = currTime - self.startTime
+    currTime = self.d.getCurrentTime()
     cdef float timeDiff
     cdef int32 holding, waiting, enoughOnsets
     cdef float holdTime = self.params.beatHoldTime
@@ -449,8 +491,10 @@ cdef class FindBeats(object):
       elif enoughOnsets:
         beats[b] = True
         lastBeatTimes[b] = currTime
+        #print lastBeatTimes[b],
       else:
         beats[b] = False
+    #print
     #print
 
 

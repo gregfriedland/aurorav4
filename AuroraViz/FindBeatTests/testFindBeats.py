@@ -131,8 +131,8 @@ if __name__ == "__main__":
   pause = False
 
   while True:
-    with Timer("Audio"):
-      data = audioInput.get()
+    #with Timer("Audio"):
+    data = audioInput.get()
     #print "data", data.dtype, data[:10]
 
     beatResultsGroup, beatResultsAll = fb.findBeats(data)
@@ -173,12 +173,8 @@ if __name__ == "__main__":
 
     # plot the params over time
     if not PLOT:
-      #line =  "o " + "".join(["." if beatResults["onset"][b] else " " for b in PLOT_BANDS]) + "     "
-      #line += "b " + "".join(["#" if beatResults["beat"][b] else " " for b in PLOT_BANDS])
-      #print line
-      
-      #print "".join(numpy.where(beatResultsAll["onset"], "*", " "))
-      print "".join(["*" if o else " " for o in beatResults.getOnsets()])
+      print "".join(["*" if o else " " for o in beatResults.getBeats()]) + "    ",
+      print "".join(["%d"%(i*9) for i in beatResults.getBeatIntensity(type="triangle")])
     else:
       # pause the plotting if any key is pressed
       events = pygame.event.get()
