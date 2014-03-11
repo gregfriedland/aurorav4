@@ -125,13 +125,17 @@ class FindBeatParams(object):
     assert(self.beatWaitTime >= self.beatHoldTime)
 
 
+  def copy(self):
+    return FindBeatParams(**self.__dict__)
+
+
   def __eq__(self, other):
-      if other is None: return False
-      else:
-        return self.__dict__ == other.__dict__
+    if other is None: return False
+    else:
+      return self.__dict__ == other.__dict__
 
   def __ne__(self, other):
-      return not self.__eq__(other)
+    return not self.__eq__(other)
     
   
 class FindBeats(object):

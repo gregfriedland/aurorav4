@@ -61,16 +61,17 @@ class BeatBouncer(Drawer):
 
 
   def getFindBeatParams(self):
-      p = self.findBeatParams
-      p.numGroupBands = self.settings["NumBouncers"]
-      p.numCalcBands = p.numGroupBands * 20
-      p.sensitivity = self.settings["Sensitivity"]/2.0
-      p.showBands=range(p.numGroupBands)
-
-      if len(self.bouncers) != p.numGroupBands:
-        self._createBouncers(p.numGroupBands)
+    p = self.findBeatParams
+    p.numGroupBands = int(self.settings["NumBouncers"])
+    p.numCalcBands = p.numGroupBands * 20
+    p.sensitivity = float(self.settings["Sensitivity"])/2.0
+    p.showBands = range(p.numGroupBands)
+    p.minOnsetsPreGroup = p.numGroupBands*2
+    
+    if len(self.bouncers) != p.numGroupBands:
+      self._createBouncers(p.numGroupBands)
         
-      return p
+    return p
   
 
   def getSettingsRanges(self):
@@ -97,6 +98,7 @@ class BeatBouncer(Drawer):
     beatResults, beatResultsAll = self.beatResults
     
     intensities = beatResults.getBeatIntensity()
+    self.rgbs[:] = 0
     for bouncer in self.bouncers:
       bouncer.intensity = intensities[bouncer.band]
       bouncer.draw(self.rgbs)

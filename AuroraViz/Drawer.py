@@ -2,7 +2,7 @@
 
 from AuroraViz.Config import PALETTE_SIZE, DEBUG_LEVEL
 import numpy as np
-
+import random
 import pyximport; pyximport.install(setup_args={"include_dirs":np.get_include()}, reload_support=True)
 from AuroraViz.DrawUtils import getLEDValsFromIndices
 
@@ -70,4 +70,17 @@ class Drawer(object):
     
     def updateBeatResults(self, beatResults):
         self.beatResults = beatResults
+        
+    
+    def randomizeSettings(self, settingNames=None):
+        settings = self.settings
+        settingsRanges = self.getSettingsRanges()
+        for setting, (min,max) in settingsRanges.items():
+            if settingNames is None or setting in settingNames:
+                settings[setting] = random.randint(min,max)
+        if DEBUG_LEVEL >= 1:
+            print "Randomizing settings"
+        self.setSettings(settings)
+        self.palette.load(settings["Palette"]-1)
+        self.reset()
         

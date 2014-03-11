@@ -3,7 +3,7 @@
 
 import sys, time, random, numpy, os, ast, traceback
 from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT, ENABLE_AUDIO, AURORA_SLEEP_DURATION
-from AuroraViz.Config import SETTINGS_DURATION, DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
+from AuroraViz.Config import DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
 from AuroraViz.Palette import Palette
@@ -61,37 +61,38 @@ class AuroraViz(object):
                 self.findBeats = None
                 self.drawer.updateBeatResults(None)
             else:
+                #print "FB Params:", fbParams.__dict__
                 fbParamsChanged = fbParams != self.findBeatParams
                 if self.audioInput is None:
                     self.audioInput = AudioInput(numFrames=fbParams.numFrames, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
                     
                 if self.findBeats is None or fbParamsChanged:
-                    if fbParamsChanged: print "FindBeatParams have changed; restarting"
+                    if fbParamsChanged: print "Starting FindBeats with new params: %s" % (fbParams.__dict__)
                     self.findBeats = FindBeats.FindBeats(fbParams)
                     beatResultsGroup, beatResultsAll = self.findBeats.findBeats(self.audioInput.get()) # FIX A better way to get frequencies
                     print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
                 
                 # getting the audio data, look for beats and pass it to the drawer
-                with Timer("Audio", 250, DEBUG_LEVEL >= 2):
+                with Timer("Audio", 250, DEBUG_LEVEL >= 1):
                     data = self.audioInput.get()
-                with Timer("Beats", 250, DEBUG_LEVEL >= 2):
+                with Timer("Beats", 250, DEBUG_LEVEL >= 1):
                     beatResults = self.findBeats.findBeats(data)
                 self.drawer.updateBeatResults(beatResults)
-            self.findBeatParams = fbParams
+            self.findBeatParams = fbParams.copy()
                 
         
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
             self.lastUpdateTime = newTime
 
-            with Timer("Draw", 250, DEBUG_LEVEL >= 2):
+            with Timer("Draw", 250, DEBUG_LEVEL >= 1):
                 self.drawer.draw()
             
             #with Timer("matrix.update()", 50) as t:
-            with Timer("Matrix",250):
+            with Timer("Matrix",250, DEBUG_LEVEL >= 1):
                 self.matrix.update()
         
-            with Timer("Comm", 250, DEBUG_LEVEL >= 2):
+            with Timer("Comm", 250, DEBUG_LEVEL >= 1):
                 auroraViz.comm.listen(self._processCmd)
             
             # output FPS every so often
@@ -102,12 +103,6 @@ class AuroraViz(object):
                     print "%.1f fps" % (self.iter / diff)
                     self.lastPrintTime = newTime
                     self.iter = 0
-        
-            # change the settings every so often
-            if newTime - self.lastSettingsChgTime > SETTINGS_DURATION:
-                self.randomizeSettings()
-#                auroraViz.drawer.palette.load(random.randint(0,NUM_PALETTES-1))
-#                self.lastPaletteChgTime = newTime
 
 
     def _processCmd(self, cmd_str):
@@ -133,8 +128,6 @@ class AuroraViz(object):
                 if paletteIndex != self.drawer.palette.getIndex():
                     self.drawer.palette.load(paletteIndex % NUM_PALETTES)
                 
-                self.lastSettingsChgTime = time.time()
-
             elif cmd == "set_program":
                 if DEBUG_LEVEL >= 1:
                     print "Set program: %s" % data["arg"]
@@ -176,15 +169,7 @@ class AuroraViz(object):
     def randomizeSettings(self):
         if DEBUG_LEVEL >= 1:
             print "Randomizing settings"
-        settings = {}
-        settingsRanges = self.drawer.getSettingsRanges()
-        for setting, (min,max) in settingsRanges.items():
-            settings[setting] = random.randint(min,max)
-        self.drawer.palette.load(settings["Palette"]-1)
-        self.drawer.setSettings(settings)
-        self.drawer.reset()
-        
-        self.lastSettingsChgTime = time.time()
+        self.drawer.randomizeSettings()
     
     # send the current settings values back to the controller
     def sendSettings(self, data):
