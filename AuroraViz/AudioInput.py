@@ -6,17 +6,17 @@ if sys.platform == "linux2":
   import alsaaudio
 
   class AudioInput(object):
-    def __init__(self, frameSize=1024, sampleRate=44100, bundleSize=1):
+    def __init__(self, numFrames=1024, sampleRate=44100, bundleSize=1):
       print "Cards found:", alsaaudio.cards()
     
       self.inp = alsaaudio.PCM(alsaaudio.PCM_CAPTURE, alsaaudio.PCM_NORMAL, card='default')
       self.inp.setchannels(1)
       self.inp.setrate(sampleRate)
       self.inp.setformat(alsaaudio.PCM_FORMAT_S16_LE)
-      self.inp.setperiodsize(frameSize)
+      self.inp.setperiodsize(numFrames)
 
       self.sampleRate = sampleRate
-      self.frameSize = frameSize
+      self.numFrames = numFrames
       self.bundleSize = bundleSize
 
       self.lastGetTime = time.time()
@@ -35,7 +35,7 @@ if sys.platform == "linux2":
           if len(datas) >= self.bundleSize:
             break
         time.sleep(0.1)
-        print "Expected %d at %d: %d, %d" % (self.frameSize, self.sampleRate, nframes, len(data))
+        print "Expected %d at %d: %d, %d" % (self.numFrames, self.sampleRate, nframes, len(data))
 
       data = numpy.concatenate(datas)
       #print "##### Data (%d bundles: %d): %.3f" % (len(datas), data.shape[0], time.time() - self.lastGetTime)
@@ -56,8 +56,8 @@ else:
   from threading import Lock
  
   class AudioInput(object):
-    def __init__(self, frameSize=1024, sampleRate=44100, bundleSize=1):
-      self.frameSize = frameSize
+    def __init__(self, numFrames=1024, sampleRate=44100, bundleSize=1):
+      self.numFrames = numFrames
       self.bundleSize = bundleSize
       self.sampleRate = sampleRate
       
@@ -77,7 +77,7 @@ else:
              input_channels=1, input_format=pyaudio.paInt16,   output_device=None, output_channels=None, output_format=None)
                                                                          
       self.stream = p.open(format=pyaudio.paInt16,channels=1,rate=self.sampleRate,input=True,
-                          frames_per_buffer=self.frameSize,
+                          frames_per_buffer=self.numFrames,
                           stream_callback=lambda id,fc,ti,f: self.callback(id,fc,ti,f))
     
     

@@ -84,7 +84,7 @@ cdef class FindBeatData:
     else:
       numBands = params.numCalcBands
     
-    self.fftData = np.zeros(params.frameSize/2+1, np.float32)
+    self.fftData = np.zeros(params.numFrames/2+1, np.float32)
     self.energies = np.zeros(numBands, np.float32)
 
     self.meanEs, self.meanEsIndex = np.zeros((params.avgWindow, numBands), np.float32), 0
@@ -116,22 +116,22 @@ cdef class FindBeatData:
 
     # allocate memory with malloc
     IF FFT_TYPE == "double":
-      self.fftpack_wsave = <double *>malloc((2*params.frameSize+15) * sizeof(double))
-      self.fftpack_ret = <complex *>malloc(params.frameSize * sizeof(complex))
+      self.fftpack_wsave = <double *>malloc((2*params.numFrames+15) * sizeof(double))
+      self.fftpack_ret = <complex *>malloc(params.numFrames * sizeof(complex))
       if not self.fftpack_ret or not self.fftpack_wsave:
         raise MemoryError()
 
       # init FFTPACK wsave array
-      rffti(params.frameSize, self.fftpack_wsave)
+      rffti(params.numFrames, self.fftpack_wsave)
 
     ELIF FFT_TYPE == "float":
-      self.fftpack_wsave = <float *>malloc((2*params.frameSize+15) * sizeof(float))
-      self.fftpack_ret = <float complex *>malloc(params.frameSize * sizeof(float complex))
+      self.fftpack_wsave = <float *>malloc((2*params.numFrames+15) * sizeof(float))
+      self.fftpack_ret = <float complex *>malloc(params.numFrames * sizeof(float complex))
       if not self.fftpack_ret or not self.fftpack_wsave:
         raise MemoryError()
     
       # init FFTPACK wsave array
-      rffti(params.frameSize, self.fftpack_wsave)
+      rffti(params.numFrames, self.fftpack_wsave)
 
 
   cpdef getOnsets(self):
@@ -222,7 +222,7 @@ cdef class FindBeats(object):
   
   
   def _loadBandMap(self):
-    nf = self.params.frameSize/2+1
+    nf = self.params.numFrames/2+1
     ncb = self.params.numCalcBands
     
     if not self.params.logScale:
@@ -251,7 +251,7 @@ cdef class FindBeats(object):
     cdef int32 [:] bandMap = self.d.bandMap
   
     # numpy.fft.rfftfreq is not in numpy v1.7 or previously
-    fftFreqs = scipy.fftpack.rfftfreq(self.params.frameSize, 1.0/self.params.sampleRate)
+    fftFreqs = scipy.fftpack.rfftfreq(self.params.numFrames, 1.0/self.params.sampleRate)
     fftFreqs = fftFreqs.take([0]+range(1,fftFreqs.shape[0],2))
 
     #print "cython channels:", [a for a in self.d.bandMap]
@@ -338,7 +338,7 @@ cdef class FindBeats(object):
       rptr[1] = 0.0
       cdef float complex *fftOut = <float complex *> rptr
     
-    cdef int32 fs2 = self.params.frameSize ** 2
+    cdef int32 fs2 = self.params.numFrames ** 2
     cdef float complex cVal
     cdef float [:] fftData = self.d.fftData
     for i in range(fftData.shape[0]):

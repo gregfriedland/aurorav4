@@ -63,7 +63,7 @@ class AuroraViz(object):
             else:
                 fbParamsChanged = fbParams != self.findBeatParams
                 if self.audioInput is None:
-                    self.audioInput = AudioInput(frameSize=fbParams.frameSize, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
+                    self.audioInput = AudioInput(numFrames=fbParams.numFrames, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
                     
                 if self.findBeats is None or fbParamsChanged:
                     if fbParamsChanged: print "FindBeatParams have changed; restarting"
@@ -72,9 +72,9 @@ class AuroraViz(object):
                     print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
                 
                 # getting the audio data, look for beats and pass it to the drawer
-                with Timer("Audio",250):
+                with Timer("Audio", 250, DEBUG_LEVEL >= 2):
                     data = self.audioInput.get()
-                with Timer("Beats",250):
+                with Timer("Beats", 250, DEBUG_LEVEL >= 2):
                     beatResults = self.findBeats.findBeats(data)
                 self.drawer.updateBeatResults(beatResults)
             self.findBeatParams = fbParams
@@ -84,14 +84,14 @@ class AuroraViz(object):
         if newTime - self.lastUpdateTime > self.interval:
             self.lastUpdateTime = newTime
 
-            with Timer("Draw",250):
+            with Timer("Draw", 250, DEBUG_LEVEL >= 2):
                 self.drawer.draw()
             
             #with Timer("matrix.update()", 50) as t:
             with Timer("Matrix",250):
                 self.matrix.update()
         
-            with Timer("Comm",250):
+            with Timer("Comm", 250, DEBUG_LEVEL >= 2):
                 auroraViz.comm.listen(self._processCmd)
             
             # output FPS every so often
@@ -126,8 +126,6 @@ class AuroraViz(object):
                 self.drawer.reset()
             
             elif cmd == "set_settings":
-                if DEBUG_LEVEL >= 1:
-                    print "Set settings: %s" % str(data["settings"])
                 self.drawer.setSettings(data["settings"])
                 self.sendEmpty(data)
                     

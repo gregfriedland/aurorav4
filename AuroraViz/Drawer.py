@@ -1,6 +1,6 @@
 # Define an abstract base class for Drawers and implement DrawerSettings
 
-from AuroraViz.Config import PALETTE_SIZE
+from AuroraViz.Config import PALETTE_SIZE, DEBUG_LEVEL
 import numpy as np
 
 import pyximport; pyximport.install(setup_args={"include_dirs":np.get_include()}, reload_support=True)
@@ -14,7 +14,10 @@ class Drawer(object):
 
     def getNumColors(self): return PALETTE_SIZE
     def getSettings(self): pass
-    def setSettings(self, settings): self.settings.update(settings)
+    def setSettings(self, settings): 
+        if DEBUG_LEVEL >= 1:
+            print "Set settings: %s" % str(settings)
+        self.settings.update(settings)
 
     def draw(self):
         speed = float(self.settings["Speed"])/100.0

@@ -40,29 +40,41 @@ class BeatBouncer(Drawer):
   
   def __init__(self, matrix, palette):
     super(BeatBouncer, self).__init__(matrix, palette)
-    self.settings = {"Speed": 20, "ColorCycling":0, "NumBouncers":5}
+    self.settings = {"Speed": 20, "ColorCycling":0, "NumBouncers":5, "Sensitivity":7}
     self.rgbs = numpy.zeros((self.width, self.height, 3), dtype=numpy.uint8)
   
-    self.showBands = range(5)
+    self.findBeatParams = FindBeatParams(120, 6, minOnsetsPreGroup=10, minOnsetsGroup=5, beatHoldTime=0.25, beatWaitTime=0.25,
+         logScale=True, numFrames=940, energyScale=6, bundleSize=1, showBands=range(6),
+         avgWindow=3, derivDist=3, derivActions=["sum"], onsetCheck=None, sensitivity=3.5, onsetWait=5)
 
+    self.bouncers = []
+    self._createBouncers(self.settings["NumBouncers"])
+   
+    
+  def _createBouncers(self, n):
     # create the bouncers evenly spaced apart
     self.bouncers = []
-    self.n = self.settings["NumBouncers"]
-    xincr = self.width / (self.n+1)
-    for i, band in zip(range(self.n), self.showBands):
-      center = (xincr*(i+1), self.height/4 if band%2==0 else 3*self.height/4)
-      self.bouncers.append(Bouncer(center=center, r=2, col=(0,255,0), band=band, displaySize=(self.width,self.height)))
+    xincr = self.width / (n+1)
+    for b in range(n):
+      center = (xincr*(b+1), self.height/4 if b%2==0 else 3*self.height/4)
+      self.bouncers.append(Bouncer(center=center, r=2, col=(0,255,0), band=b, displaySize=(self.width,self.height)))
 
 
   def getFindBeatParams(self):
-      return FindBeatParams(120, 6, minOnsetsPreGroup=10, minOnsetsGroup=5, beatHoldTime=0.25, beatWaitTime=0.25,
-         logScale=True, frameSize=940, energyScale=6, bundleSize=1,
-         avgWindow=3, derivDist=3, derivActions=["sum"], onsetCheck=None, sensitivity=3,
-         onsetWait=5)
-                        
+      p = self.findBeatParams
+      p.numGroupBands = self.settings["NumBouncers"]
+      p.numCalcBands = p.numGroupBands * 20
+      p.sensitivity = self.settings["Sensitivity"]/2.0
+      p.showBands=range(p.numGroupBands)
+
+      if len(self.bouncers) != p.numGroupBands:
+        self._createBouncers(p.numGroupBands)
+        
+      return p
+  
 
   def getSettingsRanges(self):
-    return {"Palette":[1,NUM_PALETTES], "Speed":[0,100], "ColorCycling":[0,100], "NumChannels":[3,6]}
+    return {"Palette":[1,NUM_PALETTES], "Speed":[0,100], "ColorCycling":[0,100], "NumBouncers":[3,8], "Sensitivity":[4,10]}
   
 
   def getSettings(self):

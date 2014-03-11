@@ -1,6 +1,6 @@
 
 START_DRAWER = "BeatBouncer" # the drawer to start with on boot
-DEBUG_LEVEL = 1
+DEBUG_LEVEL = 2
 OUTPUT_IMAGE_FREQ = 0
 
 FPS = 40    # the desired frames per second
