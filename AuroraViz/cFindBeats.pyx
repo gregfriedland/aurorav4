@@ -236,11 +236,19 @@ cdef class FindBeats(object):
       # create array of size ncb with number of frames per band in each entry
       bandCounts = np.power(2,logBandWidth*np.arange(ncb))
       bandCounts = bandCounts * nf / bandCounts.sum()
-      bandCounts = bandCounts.astype(np.int32)
+      bandCounts = np.ceil(bandCounts).astype(np.int32)
       bandCounts[bandCounts==0] = 1
       diff = bandCounts.sum() - nf
-      assert(diff >= 0)
-      bandCounts[-diff:] -= 1
+      while diff != 0:
+        assert(diff >= 0)
+        #print "post: ", bandCounts
+        bandCounts[-diff:] -= 1
+        bandCounts[bandCounts==0] = 1
+        #print "post2: ", bandCounts
+        diff = bandCounts.sum() - nf
+
+      #print "numbands: " , bandCounts.sum()
+      assert(bandCounts.sum() == nf)
       self.d.bandCounts = bandCounts
     
     calcBands = np.arange(self.params.numCalcBands,dtype=np.int32)
