@@ -32,7 +32,7 @@ if sys.platform == "linux2":
           data = numpy.fromstring(data,dtype=numpy.int16)
         else:
           print "Expected %d at %d: %d, %d" % (self.numFrames, self.sampleRate, nframes, len(data))
-          data = numpy.zeros(self.numFrames) + numpy.nan
+          data = numpy.zeros(self.numFrames, numpy.int16)
           #time.sleep(0.1)
           
         datas.append(data)

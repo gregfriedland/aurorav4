@@ -275,7 +275,7 @@ cdef class FindBeats(object):
 
   def findBeats(self, int16 [:] data):
     # if the data is corrupt, return the same state
-    if not data.isfinite().all():
+    if self._dataIsEmpty(data):
       return self.groupD, self.d
   
       #with Timer("FFT"):
@@ -292,6 +292,14 @@ cdef class FindBeats(object):
     return self.groupD, self.d
   
   
+  cdef _dataIsEmpty(self, data):
+    cdef int i
+    for i in range(data.shape[0]):
+      if data[i] != 0:
+        return False
+    return True
+
+
   cdef _findGroupBeats(self):
     cdef int cb, gb
     cdef int32 [:] groupBandMap = self.groupBandMap
