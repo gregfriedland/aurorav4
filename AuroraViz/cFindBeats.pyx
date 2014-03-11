@@ -274,7 +274,11 @@ cdef class FindBeats(object):
     
 
   def findBeats(self, int16 [:] data):
-    #with Timer("FFT"):
+    # if the data is corrupt, return the same state
+    if not data.isfinite().all():
+      return self.groupD, self.d
+  
+      #with Timer("FFT"):
     self._calcFFT(data)
     #with Timer("Energies"):
     self._getEnergies()

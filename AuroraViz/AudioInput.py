@@ -30,12 +30,15 @@ if sys.platform == "linux2":
 
         if nframes > 0:
           data = numpy.fromstring(data,dtype=numpy.int16)
-          datas.append(data)
+        else:
+          print "Expected %d at %d: %d, %d" % (self.numFrames, self.sampleRate, nframes, len(data))
+          data = numpy.zeros(self.numFrames) + numpy.nan
+          #time.sleep(0.1)
           
-          if len(datas) >= self.bundleSize:
-            break
-        time.sleep(0.1)
-        print "Expected %d at %d: %d, %d" % (self.numFrames, self.sampleRate, nframes, len(data))
+        datas.append(data)
+          
+        if len(datas) >= self.bundleSize:
+          break
 
       data = numpy.concatenate(datas)
       #print "##### Data (%d bundles: %d): %.3f" % (len(datas), data.shape[0], time.time() - self.lastGetTime)
