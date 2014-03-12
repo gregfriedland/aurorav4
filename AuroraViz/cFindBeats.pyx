@@ -278,7 +278,7 @@ cdef class FindBeats(object):
     if self._dataIsEmpty(data):
       return self.groupD, self.d
   
-      #with Timer("FFT"):
+    #with Timer("FFT"):
     self._calcFFT(data)
     #with Timer("Energies"):
     self._getEnergies()

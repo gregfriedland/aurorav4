@@ -70,6 +70,8 @@ else:
       self.lastGetTime = time.time()
       self.lock = Lock()
     
+      self.start()
+    
     
     def start(self):
       p = pyaudio.PyAudio()

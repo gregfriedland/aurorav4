@@ -1,6 +1,6 @@
 
 START_DRAWER = "BeatBouncer" # the drawer to start with on boot
-DEBUG_LEVEL = 1
+DEBUG_LEVEL = 2
 OUTPUT_IMAGE_FREQ = 0
 
 FPS = 40    # the desired frames per second
@@ -18,11 +18,8 @@ COMM_LISTEN_TIMEOUT_MS = 0
 SERIAL_BAUD_RATE = 115200
 WALL_LEFT_TO_RIGHT = True
 
-ENABLE_AUDIO = True
-if ENABLE_AUDIO:
-    AURORA_SLEEP_DURATION = 0.0001
-else:
-    AURORA_SLEEP_DURATION = 0.0025
+AURORA_SLEEP_DURATION_AUDIO = 0.0001
+AURORA_SLEEP_DURATION_NOAUDIO = 0.0025
     
 DRAWERS = ["Bzr", "AlienBlob", "BeatBouncer", "Off"]
 

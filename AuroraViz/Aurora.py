@@ -2,7 +2,7 @@
 # and sending them to the microcontroller
 
 import sys, time, random, numpy, os, ast, traceback
-from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT, ENABLE_AUDIO, AURORA_SLEEP_DURATION
+from AuroraViz.Config import STATUS_OUTPUT_TIME, NUM_PALETTES, START_DRAWER, FPS, WIDTH, HEIGHT, AURORA_SLEEP_DURATION_NOAUDIO, AURORA_SLEEP_DURATION_AUDIO
 from AuroraViz.Config import DEBUG_LEVEL, DRAWERS, WALL_LEFT_TO_RIGHT, SERIAL_BAUD_RATE, Timer
 from AuroraViz.Drawer import Drawer
 from AuroraViz.Matrix import Matrix
@@ -54,32 +54,7 @@ class AuroraViz(object):
 
 
     def loop(self):
-
-        if ENABLE_AUDIO:
-            fbParams = self.drawer.getFindBeatParams()
-            if fbParams is None:
-                self.findBeats = None
-                self.drawer.updateBeatResults(None)
-            else:
-                #print "FB Params:", fbParams.__dict__
-                fbParamsChanged = fbParams != self.findBeatParams
-                if self.audioInput is None:
-                    self.audioInput = AudioInput(numFrames=fbParams.numFrames, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
-                    
-                if self.findBeats is None or fbParamsChanged:
-                    if fbParamsChanged: print "Starting FindBeats with new params: %s" % (fbParams.__dict__)
-                    self.findBeats = FindBeats.FindBeats(fbParams)
-                    beatResultsGroup, beatResultsAll = self.findBeats.findBeats(self.audioInput.get()) # FIX A better way to get frequencies
-                    print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
-                
-                # getting the audio data, look for beats and pass it to the drawer
-                with Timer("Audio", 250, DEBUG_LEVEL >= 1):
-                    data = self.audioInput.get()
-                with Timer("Beats", 250, DEBUG_LEVEL >= 1):
-                    beatResults = self.findBeats.findBeats(data)
-                self.drawer.updateBeatResults(beatResults)
-            self.findBeatParams = fbParams.copy()
-                
+        self._updateBeats()
         
         newTime = time.time()
         if newTime - self.lastUpdateTime > self.interval:
@@ -104,6 +79,37 @@ class AuroraViz(object):
                     self.lastPrintTime = newTime
                     self.iter = 0
 
+        if self.findBeats is None:
+            time.sleep(AURORA_SLEEP_DURATION_NOAUDIO)
+        else:
+            time.sleep(AURORA_SLEEP_DURATION_AUDIO)
+
+    def _updateBeats(self):
+        # Find beats in audio input if the drawer has it configured
+        fbParams = self.drawer.getFindBeatParams()
+        if fbParams is None:
+            self.findBeats = None
+            self.drawer.updateBeatResults(None)
+        else:
+            #print "FB Params:", fbParams.__dict__
+            fbParamsChanged = fbParams != self.findBeatParams
+            if self.audioInput is None:
+                self.audioInput = AudioInput(numFrames=fbParams.numFrames, sampleRate=fbParams.sampleRate, bundleSize=fbParams.bundleSize)
+                
+            if self.findBeats is None or fbParamsChanged:
+                if fbParamsChanged: print "Starting FindBeats with new params: %s" % (fbParams.__dict__)
+                self.findBeats = FindBeats.FindBeats(fbParams)
+                beatResultsGroup, beatResultsAll = self.findBeats.findBeats(self.audioInput.get()) # FIX A better way to get frequencies
+                print "Frequencies:", beatResultsGroup["freq"][fbParams.showBands].astype(int)
+            
+            # getting the audio data, look for beats and pass it to the drawer
+            with Timer("Audio", 250, DEBUG_LEVEL >= 1):
+                data = self.audioInput.get()
+            with Timer("Beats", 250, DEBUG_LEVEL >= 1):
+                beatResults = self.findBeats.findBeats(data)
+            self.drawer.updateBeatResults(beatResults)
+        self.findBeatParams = None if fbParams is None else fbParams.copy()
+    
 
     def _processCmd(self, cmd_str):
         try:
@@ -197,7 +203,6 @@ if __name__ == "__main__":
     try:
         while True:
             auroraViz.loop()
-            time.sleep(AURORA_SLEEP_DURATION)
     except (KeyboardInterrupt, Exception):
         import traceback
         traceback.print_exc()
