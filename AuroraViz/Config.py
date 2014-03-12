@@ -1,7 +1,8 @@
 
 START_DRAWER = "BeatBouncer" # the drawer to start with on boot
 DEBUG_LEVEL = 2
-OUTPUT_IMAGE_FREQ = 0
+OUTPUT_IMAGE_FREQ = 1 # how often to output the display
+DISPLAY_IMAGE = True
 
 FPS = 40    # the desired frames per second
 WIDTH = 32  # width of the display
@@ -20,7 +21,7 @@ WALL_LEFT_TO_RIGHT = True
 
 AURORA_SLEEP_DURATION_AUDIO = 0.0001
 AURORA_SLEEP_DURATION_NOAUDIO = 0.0025
-    
+
 DRAWERS = ["Bzr", "AlienBlob", "BeatBouncer", "Off"]
 
 

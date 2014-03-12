@@ -1,5 +1,5 @@
 from PIL import Image
-from AuroraViz.Config import DEBUG_LEVEL, OUTPUT_IMAGE_FREQ
+from AuroraViz.Config import DEBUG_LEVEL, OUTPUT_IMAGE_FREQ, DISPLAY_IMAGE
 import numpy as np
 import array
 import serial, time
@@ -7,6 +7,9 @@ from serial.tools import list_ports
 
 import pyximport; pyximport.install(setup_args={"include_dirs":np.get_include()}, reload_support=True)
 from AuroraViz.DrawUtils import flipPixelRows
+
+if OUTPUT_IMAGE_FREQ and DISPLAY_IMAGE:
+    import pygame
 
 END_CHAR = chr(255)
 
@@ -45,6 +48,7 @@ GAMMA = np.array([
     0xdb,0xdd,0xe0,0xe2,0xe4,0xe7,0xe9,0xeb,
     0xee,0xf0,0xf3,0xf5,0xf8,0xfa,0xfd,0xff], dtype=np.uint8)
 
+
 class Matrix(object):
     def __init__(self, width, height, layoutLeftToRight, baud):
         self.width = width
@@ -52,7 +56,12 @@ class Matrix(object):
         self._layout = layoutLeftToRight
         self._imageIter = 0
         self._pixels = np.zeros(width*height*3, dtype=np.uint8)
-        
+         
+        if OUTPUT_IMAGE_FREQ and DISPLAY_IMAGE:
+            pygame.init()
+            self.imageSize = (10*width, 10*height)
+            self.screen = pygame.display.set_mode(self.imageSize)
+
         try:
             ports = [port[0] for port in list_ports.comports()]
             print "Found serial ports:  " + " ".join(ports)
@@ -63,13 +72,24 @@ class Matrix(object):
             print "Error opening serial port: " + str(e)
             self._serial = None
 
+
     def _writeImage(self):
         if OUTPUT_IMAGE_FREQ:
             # output data to an image for debugging purposes (runs slowly on RPi)
             if self._imageIter % OUTPUT_IMAGE_FREQ == 0:
                 data = self._pixels.reshape((self.height, self.width, 3)).swapaxes(0,1)
                 img = Image.fromarray(data).rotate(-90)
-                img.save("public/image.png")
+
+                if DISPLAY_IMAGE:
+                    event = pygame.event.get()
+                    img = pygame.image.fromstring(img.tostring(), img.size, img.mode)
+                    img = pygame.transform.scale(img, self.imageSize)
+                    self.screen.blit(img,(0,0))
+                    pygame.mouse.set_cursor(*pygame.cursors.arrow)
+                    pygame.display.flip() # update the display
+                else:
+                    img.save("public/image.png")
+        
             self._imageIter += 1
 
 

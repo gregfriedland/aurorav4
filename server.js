@@ -68,7 +68,7 @@ app.get('/image', function(req, res) {
       res.send("");
       return;
     } else if (original_data.length == 0) {
-      //console.log("Error loading iamge file: has no data");
+      console.log("Error loading image file: has no data");
       res.send("");
       return;
     }
@@ -78,10 +78,16 @@ app.get('/image', function(req, res) {
     res.send(image);
   });
 });
-         
 
-server = app.listen(80);
-console.log('Express started on port 80');
+
+port = 80;
+console.log('Trying to start express on port ' + port);
+server = app.listen(port);
+server.on('error', function(err) {
+  port = 8080;
+  console.log('Trying to start express on port ' + port);
+  server = app.listen(port);
+});
 
 process.on('SIGINT', function() {
   server.close();
