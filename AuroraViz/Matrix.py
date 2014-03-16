@@ -75,7 +75,7 @@ class Matrix(object):
 
     def _writeImage(self):
         if OUTPUT_IMAGE_FREQ:
-            # output data to an image for debugging purposes (runs slowly on RPi)
+            # output data to an image
             if self._imageIter % OUTPUT_IMAGE_FREQ == 0:
                 data = self._pixels.reshape((self.height, self.width, 3)).swapaxes(0,1)
                 img = Image.fromarray(data).rotate(-90)
