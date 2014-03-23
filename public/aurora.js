@@ -67,7 +67,9 @@ $(document).ready(function() {
   
   /////////////// Create the UI of the settings sliders //////////////////
   function createSettingsUI(settingsRanges) {
-    var html = "<li data-role='fieldcontain'><button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></li>";
+    //var html = "<li data-role='fieldcontain'><button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></li>";
+    var html = "<div class='ui-block-a'><button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></div>";
+
     //console.log("Settings ranges: " + Object.keys(settingsRanges));
     var settings = Object.keys(settingsRanges);
     for (var i=0; i<settings.length; ++i) {
@@ -75,8 +77,13 @@ $(document).ready(function() {
       //console.log("Settings range for " + setting + ": " + settingsRanges[setting]);
       var min = settingsRanges[setting][0];
       var max = settingsRanges[setting][1];
-      html += "<li data-role='fieldcontain'><label for='"+setting+"slider'>"+setting+"</label>";
-      html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'></li>";
+
+      // works mostly with ui-grid-solo but doesn't respond well when switching from portrait to landscape and back on iphone
+      //html += "<div data-role='fieldcontain'><label for='"+setting+"slider'>"+setting+"</label>";
+      //html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'></div>";
+
+      html += "<div data-role='fieldcontain'><label for='"+setting+"slider'>"+setting+"</label>";
+      html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'></div>";
     }
     $("#settings").html(html);
     $("#settings").trigger("create");

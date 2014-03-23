@@ -43,7 +43,7 @@ class BeatBouncer(Drawer):
     self.settings = {"Speed": 20, "ColorCycling":0, "NumBouncers":5, "Sensitivity":7}
     self.rgbs = numpy.zeros((self.width, self.height, 3), dtype=numpy.uint8)
   
-    self.findBeatParams = FindBeatParams(120, 6, minOnsetsPreGroup=10, minOnsetsGroup=5, beatHoldTime=0.25, beatWaitTime=0.25,
+    self.findBeatParams = FindBeatParams(120, 6, minOnsetsPreGroup=10, minOnsetsGroup=5, beatHoldTime=0.25, beatWaitTime=0.4,
          logScale=True, numFrames=940, energyScale=6, bundleSize=1, showBands=range(6),
          avgWindow=3, derivDist=3, derivActions=["sum"], onsetCheck=None, sensitivity=3.5, onsetWait=5)
 

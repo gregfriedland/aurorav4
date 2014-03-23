@@ -1,7 +1,7 @@
 
 START_DRAWER = "AlienBlobAudio" # the drawer to start with on boot
 DEBUG_LEVEL = 2
-OUTPUT_IMAGE_FREQ = 1 # how often to output the display
+OUTPUT_IMAGE_FREQ = 0 # how often to output the display
 DISPLAY_IMAGE = True
 
 FPS = 40    # the desired frames per second

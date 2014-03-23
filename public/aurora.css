@@ -1,5 +1,9 @@
+@media all and (min-width: 50em) {
+}
+
+/*
 @media all and (max-width: 50em) {
-  .my-breakpoint .ui-block-a, 
+  .my-breakpoint .ui-block-a,
   .my-breakpoint .ui-block-b, 
   .my-breakpoint .ui-block-c,
   .my-breakpoint .ui-block-d,
@@ -8,6 +12,7 @@
     float:none; 
   }
 }
+*/
 
 .ui-header .ui-title {
     margin-right: 10%;
