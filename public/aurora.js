@@ -78,12 +78,10 @@ $(document).ready(function() {
       var min = settingsRanges[setting][0];
       var max = settingsRanges[setting][1];
 
-      // works mostly with ui-grid-solo but doesn't respond well when switching from portrait to landscape and back on iphone
-      //html += "<div data-role='fieldcontain'><label for='"+setting+"slider'>"+setting+"</label>";
-      //html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'></div>";
-
-      html += "<div data-role='fieldcontain'><label for='"+setting+"slider'>"+setting+"</label>";
-      html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'></div>";
+      html += "<div class='ui-block-a' data-role='fieldcontain'>"
+      html += "<label for='"+setting+"slider'>"+setting+"</label>";
+      html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'>";
+      html += "</div>";
     }
     $("#settings").html(html);
     $("#settings").trigger("create");

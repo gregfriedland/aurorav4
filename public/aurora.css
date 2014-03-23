@@ -1,6 +1,6 @@
-@media all and (min-width: 50em) {
+/*@media all and (min-width: 50em) {
 }
-
+*/
 /*
 @media all and (max-width: 50em) {
   .my-breakpoint .ui-block-a,
@@ -18,3 +18,4 @@
     margin-right: 10%;
     margin-left: 10%;
 }
+
