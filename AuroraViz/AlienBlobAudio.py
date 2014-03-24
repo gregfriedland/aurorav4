@@ -13,7 +13,7 @@ class AlienBlobAudio(Drawer):
     NAME = "AlienBlobAudio"
     MAX_DETAIL = 7
     DECAY = 0.5
-    SETTINGS_DURATION = 30.0 # how often to randomize the settings
+    SETTINGS_DURATION = 60.0 # how often to randomize the settings
     
     def __init__(self, matrix, palette):
         super(AlienBlobAudio, self).__init__(matrix, palette)
@@ -35,11 +35,12 @@ class AlienBlobAudio(Drawer):
         return p
     
     def getSettingsRanges(self):
-        return {"Palette":[1,NUM_PALETTES], "Speed":[0,100], "ColorCycling":[0,100], "Zoom":[0,100], "Detail":[1,AlienBlobAudio.MAX_DETAIL],
+        return {"Palette":[1,NUM_PALETTES], "Zoom":[0,100], "Detail":[1,AlienBlobAudio.MAX_DETAIL],
                 "AudioSensitivity":[20,60], "AudioBands":[2,8]}
 
     def getSettings(self):
-        settings = self.settings.copy()
+        settings = {s:self.settings[s] for s in self.getSettingsRanges().keys() if s != "Palette"}
+        #settings = self.settings.copy()
         settings["Palette"] = self.palette.getIndex()
         return settings
 
@@ -66,10 +67,10 @@ class AlienBlobAudio(Drawer):
 
         super(AlienBlobAudio, self).draw()
 
-#        currTime = time.time()
-#        if currTime - self.lastSettingsChgTime >= AlienBlob.SETTINGS_DURATION:
-#            self.randomizeSettings()
-#            self.lastSettingsChgTime = currTime
+        currTime = time.time()
+        if currTime - self.lastSettingsChgTime >= AlienBlobAudio.SETTINGS_DURATION:
+            self.randomizeSettings()
+            self.lastSettingsChgTime = currTime
 
         detail = int(self.settings["Detail"])
         zoom = float(self.settings["Zoom"])/100.0

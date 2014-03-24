@@ -41,10 +41,11 @@ $(document).ready(function() {
   /////////////// Create the UI of the programs buttons //////////////////
   function createProgramsUI(newPrograms) {
     programs = newPrograms;
-    var html = "";
+    var html = '<div class="ui-block-a">';
     for (var i=0; i<programs.length; ++i) {
-      html = html + '<div class="ui-block-a"><button id="' + programs[i] + '" type="submit" data-theme="a">' + programs[i] + '</button></div>';
+      html += '<button id="' + programs[i] + '" type="submit" data-theme="a" data-inline="true">' + programs[i] + '</button>';
     }
+    html += '</div>';
     $("#programs").html(html);
     $("#programs").trigger("create");
     
@@ -67,21 +68,20 @@ $(document).ready(function() {
   
   /////////////// Create the UI of the settings sliders //////////////////
   function createSettingsUI(settingsRanges) {
-    //var html = "<li data-role='fieldcontain'><button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></li>";
-    var html = "<div class='ui-block-a'><button type='submit' id='randomize_settings_btn' data-theme='a'>Pick settings for me!</button></div>";
+    var html = '<div class="ui-block-a"><button type="submit" id="randomize_settings_btn" data-theme="a" data-inline="true">Pick settings for me!</button></div>';
 
     //console.log("Settings ranges: " + Object.keys(settingsRanges));
     var settings = Object.keys(settingsRanges);
     for (var i=0; i<settings.length; ++i) {
-      var setting = settings[i];
-      //console.log("Settings range for " + setting + ": " + settingsRanges[setting]);
-      var min = settingsRanges[setting][0];
-      var max = settingsRanges[setting][1];
-
-      html += "<div class='ui-block-a' data-role='fieldcontain'>"
-      html += "<label for='"+setting+"slider'>"+setting+"</label>";
-      html += "<input type='range' name='"+setting+"slider' id='"+setting+"slider' value='"+min+"' min='"+min+"' max='"+max+"' data-highlight='true'>";
-      html += "</div>";
+	var setting = settings[i];
+	//console.log("Settings range for " + setting + ": " + settingsRanges[setting]);
+	var min = settingsRanges[setting][0];
+	var max = settingsRanges[setting][1];
+	
+	html += '<div class="ui-block-a" data-role="fieldcontain">';
+	html += '<label for="'+setting+'slider">'+setting+'</label>';
+	html += '<input type="range" name="'+setting+'slider" id="'+setting+'slider" value="'+min+'" min="'+min+'" max="'+max+'" data-highlight="true">';
+      html += '</div>';
     }
     $("#settings").html(html);
     $("#settings").trigger("create");
